@@ -142,7 +142,7 @@ def main():
     parser.add_argument("--input_dir", type=Path, default=None)
     parser.add_argument("--artifact_type", type=str, default="all", choices=["pottery", "dogu", "all"])
     parser.add_argument("--vessel_ids", nargs="*", default=None)
-    parser.add_argument("--hololens_ids", nargs="*", default=None)
+    parser.add_argument("--session_folders", nargs="*", default=None)
     parser.add_argument("--complete_only", action="store_true", help="Exclude sessions with < 8 artifacts (v2 behavior)")
     args = parser.parse_args()
 
@@ -151,7 +151,7 @@ def main():
     output_dir = cfg.processed_traj_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Audit all session timestamp folders across the 3 HoloLens folders
+    # 1. Audit all session timestamp folders
     audit_df = audit_session_folders(input_dir, expected_count=cfg.expected_artifacts_per_session)
     cfg.folder_audit_path.parent.mkdir(parents=True, exist_ok=True)
     audit_df.to_parquet(cfg.folder_audit_path, index=False)
@@ -159,16 +159,16 @@ def main():
     incomplete_lookup = {}
     if not audit_df.empty:
         for _, r in audit_df.iterrows():
-            incomplete_lookup[(r["hololens_id"], r["session_folder"])] = (
+            incomplete_lookup[r["session_folder"]] = (
                 bool(r["is_complete"]),
                 int(r["valid_artifact_count"]),
             )
         inc_rows = audit_df[~audit_df["is_complete"]]
         print(f"[Folder Audit] Found {len(audit_df)} session folders in {input_dir} ({len(inc_rows)} incomplete/empty):")
         for _, r in inc_rows.iterrows():
-            print(f"  - {r['hololens_id']} / {r['session_folder']} | items={r['subfolder_count']} ({r['status']})")
+            print(f"  - {r['session_folder']} | items={r['subfolder_count']} ({r['status']})")
 
-    # 2. Discover gaze files (supports pointcloud.csv, gaze.tsv, or any 31-col TSV/CSV)
+    # 2. Discover gaze files
     raw_files = sorted(
         p for p in input_dir.rglob("*")
         if p.is_file()
@@ -179,7 +179,7 @@ def main():
     candidate_rows = []
     for f in raw_files:
         meta = parse_dynamic_session_path(f, root_dir=input_dir)
-        is_comp, art_cnt = incomplete_lookup.get((meta["hololens_id"], meta["session_folder"]), (True, 8))
+        is_comp, art_cnt = incomplete_lookup.get(meta["session_folder"], (True, 8))
         meta["is_session_complete"] = is_comp
         meta["session_artifact_count"] = art_cnt
         meta["raw_gaze_path"] = str(f)
@@ -193,9 +193,9 @@ def main():
 
     filtered_df = filter_sessions(
         manifest_candidates,
-        hololens_ids=args.hololens_ids,
         artifact_type=args.artifact_type,
         vessel_ids=args.vessel_ids,
+        session_folders=args.session_folders,
         completeness="complete_only" if args.complete_only else "all",
     )
 
@@ -226,7 +226,7 @@ def main():
             rec["mean_speed_mm_s"] = round(float(df_kin["speed_mm_s"].mean()), 2)
             manifest_records.append(rec)
             print(
-                f"[Ingested] {row['hololens_id']} | {row['session_folder']} | "
+                f"[Ingested] {row['session_folder']} | "
                 f"{row['artifact_type']}:{row['vessel_id']} -> {len(df_kin)} frames ({rec['duration_sec']}s)"
             )
         except Exception as e:

@@ -45,24 +45,16 @@ def classify_artifact_type(vessel_id: str) -> str:
 
 def parse_dynamic_session_path(file_path: Path, root_dir: Path) -> Dict:
     """
-    Parses paths under:
-      <root>/<hololens_folder>/<YYYY_MM_DD_HH_MM_SS>/<artifact_folder>/<gaze_file>
-    Also supports <root>/<YYYY_MM_DD_HH_MM_SS>/<artifact_folder>/<gaze_file>.
+    Parses flattened session paths:
+      <root>/<YYYY_MM_DD_HH_MM_SS>/<artifact_folder>/<gaze_file>
     """
-    try:
-        rel_parts = file_path.relative_to(root_dir).parts
-    except ValueError:
-        rel_parts = file_path.parts
-
-    hololens_id = "HoloLens_Default"
+    parts = file_path.parts
     session_folder = "UNKNOWN"
     vessel_match = "UNKNOWN"
 
-    for idx, part in enumerate(rel_parts[:-1]):
+    for part in parts[:-1]:
         if SESSION_TS_PATTERN.match(part):
             session_folder = part
-            if idx > 0:
-                hololens_id = rel_parts[idx - 1]
         base = normalize_vessel_id(part)
         if base in ASSIGNED_NUMBERS_DICT:
             vessel_match = format_vessel_id(part)
@@ -75,11 +67,10 @@ def parse_dynamic_session_path(file_path: Path, root_dir: Path) -> Dict:
                 break
 
     artifact_type = classify_artifact_type(vessel_match)
-    session_key = f"{hololens_id}__{session_folder}__{vessel_match}"
+    session_key = f"{session_folder}__{vessel_match}"
 
     return {
         "session_key": session_key,
-        "hololens_id": hololens_id,
         "session_folder": session_folder,
         "artifact_type": artifact_type,
         "vessel_id": vessel_match,
@@ -89,22 +80,13 @@ def parse_dynamic_session_path(file_path: Path, root_dir: Path) -> Dict:
 
 
 def audit_session_folders(root_dir: Path, expected_count: int = 8) -> pd.DataFrame:
-    """
-    Replicates and extends your folder completeness check across all 3 HoloLens folders:
-    identifies completely empty folders (0 items) vs. incomplete sessions (< 8 items).
-    """
+    """Audits every YYYY_MM_DD_HH_MM_SS session folder in the flattened root."""
     records = []
     if not root_dir.exists():
         return pd.DataFrame(records)
 
     for p in sorted(root_dir.rglob("*")):
         if p.is_dir() and SESSION_TS_PATTERN.match(p.name):
-            try:
-                rel = p.relative_to(root_dir).parts
-                hl_id = rel[0] if len(rel) > 1 else "HoloLens_Default"
-            except ValueError:
-                hl_id = p.parent.name
-
             children = [c.name for c in p.iterdir() if c.is_dir()]
             valid_artifacts = [
                 format_vessel_id(c)
@@ -121,7 +103,6 @@ def audit_session_folders(root_dir: Path, expected_count: int = 8) -> pd.DataFra
 
             records.append(
                 {
-                    "hololens_id": hl_id,
                     "session_folder": p.name,
                     "folder_path": str(p),
                     "subfolder_count": n_items,
@@ -136,7 +117,6 @@ def audit_session_folders(root_dir: Path, expected_count: int = 8) -> pd.DataFra
 
 def filter_sessions(
     manifest_df: pd.DataFrame,
-    hololens_ids: Optional[List[str]] = None,
     artifact_type: str = "all",
     vessel_ids: Optional[List[str]] = None,
     session_folders: Optional[List[str]] = None,
@@ -149,9 +129,6 @@ def filter_sessions(
     df = manifest_df.copy()
     if df.empty:
         return df
-
-    if hololens_ids:
-        df = df[df["hololens_id"].isin(hololens_ids)]
 
     if artifact_type and artifact_type.lower() not in ("all", "both"):
         df = df[df["artifact_type"].str.lower() == artifact_type.lower()]

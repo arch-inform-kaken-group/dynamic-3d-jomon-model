@@ -1,4 +1,5 @@
 import argparse
+import os
 from pathlib import Path
 from typing import Dict, Optional
 import numpy as np
@@ -15,7 +16,19 @@ from utils.crash_logger import setup_crash_logger
 def load_triangle_mesh_o3d(mesh_path: Path) -> o3d.geometry.TriangleMesh:
     loaded = trimesh.load(str(mesh_path), force="scene", process=False)
     if isinstance(loaded, trimesh.Scene) and len(loaded.geometry) > 0:
-        mesh_tm = trimesh.util.concatenate(list(loaded.geometry.values()))
+        geoms = []
+        for node_name in loaded.graph.nodes_geometry:
+            transform, geom_name = loaded.graph[node_name]
+            geom = loaded.geometry.get(geom_name)
+            if isinstance(geom, trimesh.Trimesh) and len(geom.faces) > 0:
+                g = geom.copy()
+                g.apply_transform(transform)
+                geoms.append(g)
+        mesh_tm = (
+            trimesh.util.concatenate(geoms)
+            if geoms
+            else trimesh.util.concatenate(list(loaded.geometry.values()))
+        )
     else:
         mesh_tm = trimesh.load(str(mesh_path), force="mesh", process=False)
 
@@ -35,24 +48,43 @@ def resolve_mesh_path(
     vessel_base_id: str,
     raw_gaze_path: Optional[str] = None,
 ) -> Optional[Path]:
-    # 1. Check sibling model.obj / model.glb inside the artifact session folder first
+    # 1. Check sibling model file inside the artifact session folder first
     if raw_gaze_path:
         parent_dir = Path(raw_gaze_path).parent
-        for cand_name in ("model.obj", "model.glb", "model.ply"):
+        for cand_name in ("model.obj", "model.glb", "model.ply", "model.stl"):
             cand = parent_dir / cand_name
             if cand.exists():
                 return cand
 
-    # 2. Search shared mesh directory by formatted ID e.g. IN0009(5).glb
-    if mesh_dir.exists():
-        formatted = format_vessel_id(vessel_id)
-        for token in (formatted, vessel_id, vessel_base_id):
-            if not token or token == "UNKNOWN":
-                continue
-            for ext in ("obj", "glb", "ply", "stl"):
-                matches = list(mesh_dir.rglob(f"*{token}*.{ext}"))
-                if matches:
-                    return matches[0]
+    if not mesh_dir.exists():
+        return None
+
+    exts = {".obj", ".glb", ".ply", ".stl"}
+    formatted = format_vessel_id(vessel_id)
+    raw_tokens = [t.lower() for t in (formatted, vessel_id, vessel_base_id) if t and t != "UNKNOWN"]
+    norm_tokens = ["".join(ch for ch in t if ch.isalnum()).lower() for t in raw_tokens]
+
+    all_meshes: list[Path] = []
+    for root, _, files in os.walk(mesh_dir, followlinks=True):
+        for fname in files:
+            p = Path(root) / fname
+            if p.suffix.lower() in exts:
+                all_meshes.append(p)
+    all_meshes.sort()
+
+    for tok in raw_tokens:
+        for p in all_meshes:
+            if tok in p.name.lower():
+                return p
+
+    for ntok in norm_tokens:
+        if not ntok:
+            continue
+        for p in all_meshes:
+            stem_norm = "".join(ch for ch in p.stem if ch.isalnum()).lower()
+            if ntok in stem_norm:
+                return p
+
     return None
 
 
@@ -89,32 +121,56 @@ def project_trajectory_onto_mesh(
     mesh: o3d.geometry.TriangleMesh,
     ray_miss_threshold_mm: float = 5.0,
 ) -> pd.DataFrame:
+    mesh_verts = np.asarray(mesh.vertices, dtype=np.float64)
+    mesh_min = mesh_verts.min(axis=0)
+    mesh_max = mesh_verts.max(axis=0)
+    mesh_center = 0.5 * (mesh_min + mesh_max)
+    mesh_ext = np.maximum(mesh_max - mesh_min, 1e-6)
+
+    raw_xyz = df[["x", "y", "z"]].to_numpy(dtype=np.float64)
+    eye_orig = df[["localEyeOriginX", "localEyeOriginY", "localEyeOriginZ"]].to_numpy(dtype=np.float64)
+    eye_dir = df[["localEyeDirX", "localEyeDirY", "localEyeDirZ"]].to_numpy(dtype=np.float64)
+
+    # Detect when trajectory coordinates live in a shifted frame outside the expanded mesh AABB
+    valid_mask = np.isfinite(raw_xyz).all(axis=1)
+    frame_shift = np.zeros(3, dtype=np.float64)
+    if valid_mask.any():
+        pad = 0.5 * mesh_ext
+        outside_ratio = np.mean(
+            np.all(
+                (raw_xyz[valid_mask] < (mesh_min - pad)) | (raw_xyz[valid_mask] > (mesh_max + pad)),
+                axis=1,
+            )
+        )
+        if outside_ratio > 0.5:
+            traj_center = 0.5 * (raw_xyz[valid_mask].min(axis=0) + raw_xyz[valid_mask].max(axis=0))
+            frame_shift = mesh_center - traj_center
+
+    aligned_raw = (raw_xyz + frame_shift).astype(np.float32)
+    aligned_eye_orig = (eye_orig + frame_shift).astype(np.float32)
+    eye_dir_f32 = eye_dir.astype(np.float32)
+    eye_dir_norm = eye_dir_f32 / (np.linalg.norm(eye_dir_f32, axis=1, keepdims=True) + 1e-8)
+
     scene = o3d.t.geometry.RaycastingScene()
     scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
 
-    raw_xyz = df[["x", "y", "z"]].to_numpy(dtype=np.float32)
-    eye_orig = df[["localEyeOriginX", "localEyeOriginY", "localEyeOriginZ"]].to_numpy(dtype=np.float32)
-    eye_dir = df[["localEyeDirX", "localEyeDirY", "localEyeDirZ"]].to_numpy(dtype=np.float32)
-    eye_dir_norm = eye_dir / (np.linalg.norm(eye_dir, axis=1, keepdims=True) + 1e-8)
-
-    rays = np.hstack([eye_orig, eye_dir_norm]).astype(np.float32)
+    rays = np.hstack([aligned_eye_orig, eye_dir_norm]).astype(np.float32)
     ray_ans = scene.cast_rays(o3d.core.Tensor(rays, dtype=o3d.core.Dtype.Float32))
     t_hit = ray_ans["t_hit"].numpy()
     ray_tri_ids = ray_ans["primitive_ids"].numpy()
 
     valid_ray = np.isfinite(t_hit) & (t_hit > 0.0) & (ray_tri_ids != o3d.t.geometry.RaycastingScene.INVALID_ID)
-    ray_hit_pts = eye_orig + np.where(valid_ray[:, None], t_hit[:, None], 0.0) * eye_dir_norm
-    ray_residual = np.linalg.norm(ray_hit_pts - raw_xyz, axis=1)
+    ray_hit_pts = aligned_eye_orig + np.where(valid_ray[:, None], t_hit[:, None], 0.0) * eye_dir_norm
+    ray_residual = np.linalg.norm(ray_hit_pts - aligned_raw, axis=1)
     use_ray = valid_ray & (ray_residual <= ray_miss_threshold_mm)
 
-    closest_ans = scene.compute_closest_points(o3d.core.Tensor(raw_xyz, dtype=o3d.core.Dtype.Float32))
+    closest_ans = scene.compute_closest_points(o3d.core.Tensor(aligned_raw, dtype=o3d.core.Dtype.Float32))
     closest_pts = closest_ans["points"].numpy()
     closest_tri_ids = closest_ans["primitive_ids"].numpy()
 
     proj_xyz = np.where(use_ray[:, None], ray_hit_pts, closest_pts)
     tri_ids = np.where(use_ray, ray_tri_ids, closest_tri_ids)
 
-    mesh_verts = np.asarray(mesh.vertices, dtype=np.float64)
     mesh_tris = np.asarray(mesh.triangles, dtype=np.int64)
     mesh_vnorms = np.asarray(mesh.vertex_normals, dtype=np.float64)
 
@@ -169,7 +225,7 @@ def main():
         raise FileNotFoundError(f"Manifest not found at {cfg.manifest_path}. Run ingest_gaze.py first.")
 
     manifest_df = pd.read_parquet(cfg.manifest_path)
-    mesh_cache: Dict[str, o3d.geometry.TriangleMesh] = {}
+    mesh_cache: Dict[str, Optional[o3d.geometry.TriangleMesh]] = {}
 
     for _, row in tqdm(manifest_df.iterrows(), total=len(manifest_df), desc="Surface Projection"):
         v_base = normalize_vessel_id(str(row["vessel_base_id"]))
@@ -182,12 +238,16 @@ def main():
             )
             if m_path is None:
                 print(f"[Warn] No mesh found for {row['vessel_id']} ({v_base})")
+                mesh_cache[v_base] = None
                 continue
             mesh_o3d = load_triangle_mesh_o3d(m_path)
             mesh_cache[v_base] = mesh_o3d
             npz_out = cfg.mesh_feature_dir / f"{v_base}.npz"
             if not npz_out.exists():
                 build_and_save_mesh_cache(mesh_o3d, npz_out, num_sample_points=cfg.mesh_cache_num_points)
+
+        if mesh_cache[v_base] is None:
+            continue
 
         traj_path = Path(row["traj_parquet_path"])
         df_traj = pd.read_parquet(traj_path)

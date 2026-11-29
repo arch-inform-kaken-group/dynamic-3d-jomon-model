@@ -1,1 +1,14 @@
+# misc
 archive
+data
+logs
+_wf_component
+
+# package management
+uv.lock
+
+# standard
+__pycache__
+.venv
+.vscode
+.env

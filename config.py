@@ -5,17 +5,17 @@ from typing import Dict, List, Optional
 
 @dataclass
 class KinematicsConfig:
-    # Dataset versions on D:\storage\jomon_kaen\d3dj
+# Dataset versions on /mnt/d/storage/jomon_kaen/d3dj
     dataset_version: str = "v1"  # "raw", "v1", or "v2"
     dataset_roots: Dict[str, Path] = field(
         default_factory=lambda: {
-            "raw": Path(r"D:\storage\jomon_kaen\d3dj\raw_dynamic_3D_jomon"),
-            "v1": Path(r"D:\storage\jomon_kaen\d3dj\v1_dynamic_3D_jomon"),
-            "v2": Path(r"D:\storage\jomon_kaen\d3dj\v2_dynamic_3D_jomon"),
+            "raw": Path("/mnt/d/storage/jomon_kaen/d3dj/raw_dynamic_3D_jomon"),
+            "v1": Path("/mnt/d/storage/jomon_kaen/d3dj/v1_dynamic_3D_jomon"),
+            "v2": Path("/mnt/d/storage/jomon_kaen/d3dj/v2_dynamic_3D_jomon"),
         }
     )
     # Shared 3D mesh directory (update if meshes reside inside each session folder)
-    raw_mesh_dir: Path = Path(r"D:\storage\jomon_kaen\pottery")
+    raw_mesh_dir: Path = Path("/mnt/d/storage/jomon_kaen/d3dj/models")
 
     # Processed outputs (isolated by dataset_version)
     processed_root: Path = Path("data/processed")
