@@ -3,6 +3,8 @@ archive
 data
 logs
 _wf_component
+smoke_artifacts
+replay_bundles
 
 # package management
 uv.lock
