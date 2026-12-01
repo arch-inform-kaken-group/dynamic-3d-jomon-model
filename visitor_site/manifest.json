@@ -755,7 +755,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.5,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_13_25_44__NZ0001(90).json"
     },
     {
@@ -773,7 +773,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 60.5,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_13_25_44__SK0035(91).json"
     },
     {
@@ -782,7 +782,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.2,
-      "numUtterances": 4,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_13_25_44__TJ0005(64).json"
     },
     {
@@ -809,7 +809,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 63.0,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_14_37_02__IN0009(5).json"
     },
     {
@@ -818,7 +818,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 7,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_14_37_02__NM0154(42).json"
     },
     {
@@ -827,7 +827,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_14_37_02__NZ0001(90).json"
     },
     {
@@ -836,7 +836,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.8,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_14_37_02__SK0003(58).json"
     },
     {
@@ -845,7 +845,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.8,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_14_37_02__SK0035(91).json"
     },
     {
@@ -863,7 +863,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_14_37_02__UD0302(78).json"
     },
     {
@@ -872,7 +872,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.3,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_14_37_02__UD0411(83).json"
     },
     {
@@ -881,7 +881,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.6,
-      "numUtterances": 10,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_14_49_10__IN0009(5).json"
     },
     {
@@ -890,7 +890,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 8,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_14_49_10__NM0154(42).json"
     },
     {
@@ -899,7 +899,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.7,
-      "numUtterances": 4,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_14_49_10__NZ0001(90).json"
     },
     {
@@ -926,7 +926,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.1,
-      "numUtterances": 5,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_14_49_10__TJ0005(64).json"
     },
     {
@@ -953,7 +953,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.7,
-      "numUtterances": 7,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_14_18__IN0009(5).json"
     },
     {
@@ -971,7 +971,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.8,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_14_18__NZ0001(90).json"
     },
     {
@@ -980,7 +980,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_14_18__SK0003(58).json"
     },
     {
@@ -989,7 +989,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 7,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_14_18__SK0035(91).json"
     },
     {
@@ -998,7 +998,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 8,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_14_18__TJ0005(64).json"
     },
     {
@@ -1007,7 +1007,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.5,
-      "numUtterances": 7,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_14_18__UD0302(78).json"
     },
     {
@@ -1016,7 +1016,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 6,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_14_18__UD0411(83).json"
     },
     {
@@ -1034,7 +1034,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_28_45__NM0154(42).json"
     },
     {
@@ -1043,7 +1043,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_15_28_45__NZ0001(90).json"
     },
     {
@@ -1052,7 +1052,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.2,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_28_45__SK0003(58).json"
     },
     {
@@ -1061,7 +1061,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.3,
-      "numUtterances": 10,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_15_28_45__SK0035(91).json"
     },
     {
@@ -1070,7 +1070,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_28_45__TJ0005(64).json"
     },
     {
@@ -1088,7 +1088,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.4,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_28_45__UD0411(83).json"
     },
     {
@@ -1106,7 +1106,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.5,
-      "numUtterances": 12,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_15_42_11__NM0154(42).json"
     },
     {
@@ -1115,7 +1115,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.4,
-      "numUtterances": 10,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_15_42_11__NZ0001(90).json"
     },
     {
@@ -1124,7 +1124,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 60.8,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_15_42_11__SK0003(58).json"
     },
     {
@@ -1133,7 +1133,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 60.8,
-      "numUtterances": 10,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_07_15_42_11__SK0035(91).json"
     },
     {
@@ -1151,7 +1151,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.4,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_15_42_11__UD0302(78).json"
     },
     {
@@ -1169,7 +1169,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.6,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_15_49_03__IN0009(5).json"
     },
     {
@@ -1178,7 +1178,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 12,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_15_49_03__NM0154(42).json"
     },
     {
@@ -1196,7 +1196,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_49_03__SK0003(58).json"
     },
     {
@@ -1205,7 +1205,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.7,
-      "numUtterances": 5,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_15_49_03__SK0035(91).json"
     },
     {
@@ -1250,7 +1250,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 58.1,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_52_40__NM0154(42).json"
     },
     {
@@ -1259,7 +1259,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 57.9,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_15_52_40__NZ0001(90).json"
     },
     {
@@ -1286,7 +1286,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 55.9,
-      "numUtterances": 10,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_15_52_40__TJ0005(64).json"
     },
     {
@@ -1295,7 +1295,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 57.4,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_15_52_40__UD0302(78).json"
     },
     {
@@ -1304,7 +1304,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 56.7,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_15_52_40__UD0411(83).json"
     },
     {
@@ -1313,7 +1313,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 11,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_07_16_01_16__NM0154(42).json"
     },
     {
@@ -1322,7 +1322,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.2,
-      "numUtterances": 1,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_16_06_40__IN0009(5).json"
     },
     {
@@ -1331,7 +1331,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 58.2,
-      "numUtterances": 6,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_16_06_40__NM0154(42).json"
     },
     {
@@ -1340,7 +1340,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 59.3,
-      "numUtterances": 3,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_16_06_40__NZ0001(90).json"
     },
     {
@@ -1349,7 +1349,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 57.4,
-      "numUtterances": 2,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_16_06_40__SK0003(58).json"
     },
     {
@@ -1358,7 +1358,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 59.7,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_16_06_40__SK0035(91).json"
     },
     {
@@ -1367,7 +1367,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.8,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_16_06_40__TJ0005(64).json"
     },
     {
@@ -1376,7 +1376,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.0,
-      "numUtterances": 1,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_16_06_40__UD0302(78).json"
     },
     {
@@ -1394,7 +1394,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_08_02__IN0009(5).json"
     },
     {
@@ -1403,7 +1403,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 60.0,
-      "numUtterances": 4,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_07_16_08_02__NM0154(42).json"
     },
     {
@@ -1430,7 +1430,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 60.7,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_08_02__SK0035(91).json"
     },
     {
@@ -1457,7 +1457,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 3,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_08_02__UD0411(83).json"
     },
     {
@@ -1466,7 +1466,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_17_51__IN0009(5).json"
     },
     {
@@ -1493,7 +1493,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_17_51__SK0003(58).json"
     },
     {
@@ -1511,7 +1511,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.2,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_17_51__TJ0005(64).json"
     },
     {
@@ -1538,7 +1538,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 4,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_16_23_46__IN0009(5).json"
     },
     {
@@ -1556,7 +1556,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 6,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_16_23_46__NZ0001(90).json"
     },
     {
@@ -1565,7 +1565,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 8,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_16_23_46__SK0003(58).json"
     },
     {
@@ -1574,7 +1574,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 7,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_16_23_46__SK0035(91).json"
     },
     {
@@ -1592,7 +1592,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 13,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_16_23_46__UD0302(78).json"
     },
     {
@@ -1601,7 +1601,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 4,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_16_23_46__UD0411(83).json"
     },
     {
@@ -1610,7 +1610,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 3,
+      "numUtterances": 10,
       "sessionFile": "sessions/2026_07_07_16_36_30__IN0009(5).json"
     },
     {
@@ -1619,7 +1619,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.6,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_16_36_30__NM0154(42).json"
     },
     {
@@ -1628,7 +1628,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.5,
-      "numUtterances": 6,
+      "numUtterances": 10,
       "sessionFile": "sessions/2026_07_07_16_36_30__NZ0001(90).json"
     },
     {
@@ -1637,7 +1637,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 4,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_07_16_36_30__SK0003(58).json"
     },
     {
@@ -1646,7 +1646,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 63.0,
-      "numUtterances": 3,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_16_36_30__SK0035(91).json"
     },
     {
@@ -1655,7 +1655,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.8,
-      "numUtterances": 8,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_07_16_36_30__TJ0005(64).json"
     },
     {
@@ -1664,7 +1664,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 10,
+      "numUtterances": 9,
       "sessionFile": "sessions/2026_07_07_16_36_30__UD0302(78).json"
     },
     {
@@ -1673,7 +1673,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.6,
-      "numUtterances": 6,
+      "numUtterances": 10,
       "sessionFile": "sessions/2026_07_07_16_36_30__UD0411(83).json"
     },
     {
@@ -1691,7 +1691,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_16_49_22__NM0154(42).json"
     },
     {
@@ -1700,7 +1700,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 5,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_07_16_49_22__NZ0001(90).json"
     },
     {
@@ -1709,7 +1709,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.4,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_16_49_22__SK0003(58).json"
     },
     {
@@ -1718,7 +1718,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.6,
-      "numUtterances": 5,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_07_16_49_22__SK0035(91).json"
     },
     {
@@ -1727,7 +1727,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 7,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_16_49_22__TJ0005(64).json"
     },
     {
@@ -1736,7 +1736,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.3,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_07_16_49_22__UD0302(78).json"
     },
     {
@@ -1745,7 +1745,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_07_16_49_22__UD0411(83).json"
     },
     {
@@ -1754,7 +1754,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_17_05_19__IN0009(5).json"
     },
     {
@@ -1763,7 +1763,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.6,
-      "numUtterances": 1,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_07_17_05_19__NM0154(42).json"
     },
     {
@@ -1772,7 +1772,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_07_17_05_19__NZ0001(90).json"
     },
     {
@@ -1781,7 +1781,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_07_17_05_19__SK0003(58).json"
     },
     {
@@ -1790,7 +1790,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_17_05_19__SK0035(91).json"
     },
     {
@@ -1799,7 +1799,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.8,
-      "numUtterances": 5,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_17_05_19__TJ0005(64).json"
     },
     {
@@ -1808,7 +1808,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_07_17_05_19__UD0302(78).json"
     },
     {
@@ -1817,7 +1817,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_07_17_05_19__UD0411(83).json"
     },
     {
@@ -1835,7 +1835,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 6,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_08_08_04_22__NM0154(42).json"
     },
     {
@@ -1853,7 +1853,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 6,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_08_08_04_22__SK0003(58).json"
     },
     {
@@ -1862,7 +1862,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_08_08_04_22__SK0035(91).json"
     },
     {
@@ -1898,7 +1898,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 3,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_16_42__IN0009(5).json"
     },
     {
@@ -1916,7 +1916,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 5,
+      "numUtterances": 10,
       "sessionFile": "sessions/2026_07_08_08_16_42__NZ0001(90).json"
     },
     {
@@ -1925,7 +1925,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_16_42__SK0003(58).json"
     },
     {
@@ -1934,7 +1934,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 7,
+      "numUtterances": 9,
       "sessionFile": "sessions/2026_07_08_08_16_42__SK0035(91).json"
     },
     {
@@ -1952,7 +1952,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 4,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_08_08_16_42__UD0302(78).json"
     },
     {
@@ -1961,7 +1961,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_16_42__UD0411(83).json"
     },
     {
@@ -1970,7 +1970,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_28_59__IN0009(5).json"
     },
     {
@@ -1979,7 +1979,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 2,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_08_08_28_59__NM0154(42).json"
     },
     {
@@ -1988,7 +1988,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 3,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_28_59__NZ0001(90).json"
     },
     {
@@ -1997,7 +1997,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.4,
-      "numUtterances": 2,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_08_08_28_59__SK0003(58).json"
     },
     {
@@ -2006,7 +2006,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 60.4,
-      "numUtterances": 2,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_08_08_28_59__SK0035(91).json"
     },
     {
@@ -2015,7 +2015,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.9,
-      "numUtterances": 2,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_08_08_28_59__TJ0005(64).json"
     },
     {
@@ -2024,7 +2024,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_08_08_28_59__UD0302(78).json"
     },
     {
@@ -2042,7 +2042,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_08_09_04_34__IN0009(5).json"
     },
     {
@@ -2051,7 +2051,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.6,
-      "numUtterances": 3,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_08_09_04_34__NM0154(42).json"
     },
     {
@@ -2069,7 +2069,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_08_09_04_34__SK0003(58).json"
     },
     {
@@ -2087,7 +2087,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 60.2,
-      "numUtterances": 4,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_08_09_04_34__TJ0005(64).json"
     },
     {
@@ -2096,7 +2096,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.8,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_08_09_04_34__UD0302(78).json"
     },
     {
@@ -2114,7 +2114,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.3,
-      "numUtterances": 8,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_08_09_16_57__IN0009(5).json"
     },
     {
@@ -2132,7 +2132,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 3,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_08_09_16_57__NZ0001(90).json"
     },
     {
@@ -2141,7 +2141,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.6,
-      "numUtterances": 8,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_08_09_16_57__SK0003(58).json"
     },
     {
@@ -2150,7 +2150,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.8,
-      "numUtterances": 10,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_08_09_16_57__SK0035(91).json"
     },
     {
@@ -2159,7 +2159,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 60.6,
-      "numUtterances": 4,
+      "numUtterances": 10,
       "sessionFile": "sessions/2026_07_08_09_16_57__TJ0005(64).json"
     },
     {
@@ -2168,7 +2168,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 6,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_08_09_16_57__UD0302(78).json"
     },
     {
@@ -2204,7 +2204,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.7,
-      "numUtterances": 15,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_08_15_01__NZ0001(90).json"
     },
     {
@@ -2213,7 +2213,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 13,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_09_08_15_01__SK0003(58).json"
     },
     {
@@ -2240,7 +2240,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 7,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_08_15_01__UD0302(78).json"
     },
     {
@@ -2276,7 +2276,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 8,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_08_33_56__NZ0001(90).json"
     },
     {
@@ -2285,7 +2285,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 9,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_08_33_56__SK0003(58).json"
     },
     {
@@ -2294,7 +2294,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.4,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_08_33_56__SK0035(91).json"
     },
     {
@@ -2303,7 +2303,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 8,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_08_33_56__TJ0005(64).json"
     },
     {
@@ -2312,7 +2312,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 11,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_08_33_56__UD0302(78).json"
     },
     {
@@ -2321,7 +2321,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.5,
-      "numUtterances": 3,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_08_33_56__UD0411(83).json"
     },
     {
@@ -2339,7 +2339,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 51.7,
-      "numUtterances": 3,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_11_53__NM0154(42).json"
     },
     {
@@ -2348,7 +2348,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 29.3,
-      "numUtterances": 2,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_11_53__NZ0001(90).json"
     },
     {
@@ -2357,7 +2357,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 59.1,
-      "numUtterances": 4,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_11_53__SK0003(58).json"
     },
     {
@@ -2366,7 +2366,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 52.0,
-      "numUtterances": 4,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_11_53__SK0035(91).json"
     },
     {
@@ -2402,7 +2402,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 56.8,
-      "numUtterances": 6,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_09_24_08__NM0154(42).json"
     },
     {
@@ -2411,7 +2411,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_09_24_08__TJ0005(64).json"
     },
     {
@@ -2420,7 +2420,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 2,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_09_27_51__IN0009(5).json"
     },
     {
@@ -2429,7 +2429,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.4,
-      "numUtterances": 3,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_09_27_51__NM0154(42).json"
     },
     {
@@ -2438,7 +2438,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.7,
-      "numUtterances": 5,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_09_27_51__NZ0001(90).json"
     },
     {
@@ -2447,7 +2447,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.7,
-      "numUtterances": 3,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_09_27_51__SK0003(58).json"
     },
     {
@@ -2483,7 +2483,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 4,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_09_27_51__UD0411(83).json"
     },
     {
@@ -2519,7 +2519,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.1,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_09_37_10__SK0003(58).json"
     },
     {
@@ -2528,7 +2528,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 35.3,
-      "numUtterances": 6,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_09_37_10__SK0035(91).json"
     },
     {
@@ -2555,7 +2555,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 1,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_37_10__UD0411(83).json"
     },
     {
@@ -2573,7 +2573,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 7,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_09_40_59__NM0154(42).json"
     },
     {
@@ -2582,7 +2582,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 14,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_09_09_40_59__NZ0001(90).json"
     },
     {
@@ -2591,7 +2591,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.1,
-      "numUtterances": 10,
+      "numUtterances": 11,
       "sessionFile": "sessions/2026_07_09_09_40_59__SK0003(58).json"
     },
     {
@@ -2600,7 +2600,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 11,
+      "numUtterances": 12,
       "sessionFile": "sessions/2026_07_09_09_40_59__SK0035(91).json"
     },
     {
@@ -2609,7 +2609,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_09_40_59__TJ0005(64).json"
     },
     {
@@ -2618,7 +2618,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 13,
+      "numUtterances": 12,
       "sessionFile": "sessions/2026_07_09_09_40_59__UD0302(78).json"
     },
     {
@@ -2636,7 +2636,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 10,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_09_54_44__IN0009(5).json"
     },
     {
@@ -2645,7 +2645,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.5,
-      "numUtterances": 6,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_09_54_44__NM0154(42).json"
     },
     {
@@ -2654,7 +2654,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.7,
-      "numUtterances": 12,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_09_54_44__NZ0001(90).json"
     },
     {
@@ -2681,7 +2681,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.9,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_09_54_44__TJ0005(64).json"
     },
     {
@@ -2708,7 +2708,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.8,
-      "numUtterances": 1,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_55_11__IN0009(5).json"
     },
     {
@@ -2717,7 +2717,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 5,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_55_11__NM0154(42).json"
     },
     {
@@ -2726,7 +2726,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 9,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_09_55_11__UD0411(83).json"
     },
     {
@@ -2744,7 +2744,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 56.9,
-      "numUtterances": 2,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_10_05_21__NM0154(42).json"
     },
     {
@@ -2753,7 +2753,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 56.8,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_05_21__NZ0001(90).json"
     },
     {
@@ -2762,7 +2762,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 48.9,
-      "numUtterances": 1,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_05_21__SK0003(58).json"
     },
     {
@@ -2798,7 +2798,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 9,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_10_06_46__NM0154(42).json"
     },
     {
@@ -2807,7 +2807,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 56.9,
-      "numUtterances": 5,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_10_17_37__IN0009(5).json"
     },
     {
@@ -2816,7 +2816,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 55.0,
-      "numUtterances": 7,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_10_17_37__NM0154(42).json"
     },
     {
@@ -2825,7 +2825,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 57.4,
-      "numUtterances": 2,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_10_17_37__NZ0001(90).json"
     },
     {
@@ -2834,7 +2834,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 45.9,
-      "numUtterances": 4,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_10_17_37__SK0003(58).json"
     },
     {
@@ -2843,7 +2843,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 55.2,
-      "numUtterances": 3,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_10_17_37__SK0035(91).json"
     },
     {
@@ -2879,7 +2879,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 7,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_10_25_40__IN0009(5).json"
     },
     {
@@ -2888,7 +2888,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.8,
-      "numUtterances": 4,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_25_40__NM0154(42).json"
     },
     {
@@ -2897,7 +2897,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 63.0,
-      "numUtterances": 3,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_10_25_40__NZ0001(90).json"
     },
     {
@@ -2906,7 +2906,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 7,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_10_25_40__SK0003(58).json"
     },
     {
@@ -2915,7 +2915,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.3,
-      "numUtterances": 5,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_10_25_40__SK0035(91).json"
     },
     {
@@ -2951,7 +2951,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__IN0009(5).json"
     },
     {
@@ -2969,7 +2969,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.2,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__NZ0001(90).json"
     },
     {
@@ -2978,7 +2978,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.6,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__SK0003(58).json"
     },
     {
@@ -2987,7 +2987,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__TJ0005(64).json"
     },
     {
@@ -2996,7 +2996,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__UD0302(78).json"
     },
     {
@@ -3005,7 +3005,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_28_28__UD0411(83).json"
     },
     {
@@ -3014,7 +3014,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__IN0009(5).json"
     },
     {
@@ -3023,7 +3023,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.9,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_10_41_21__NM0154(42).json"
     },
     {
@@ -3032,7 +3032,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.4,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__NZ0001(90).json"
     },
     {
@@ -3041,7 +3041,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__SK0003(58).json"
     },
     {
@@ -3050,7 +3050,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__SK0035(91).json"
     },
     {
@@ -3059,7 +3059,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__TJ0005(64).json"
     },
     {
@@ -3068,7 +3068,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__UD0302(78).json"
     },
     {
@@ -3077,7 +3077,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_41_21__UD0411(83).json"
     },
     {
@@ -3086,7 +3086,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 5,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_10_50_33__IN0009(5).json"
     },
     {
@@ -3095,7 +3095,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.0,
-      "numUtterances": 8,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_50_33__NM0154(42).json"
     },
     {
@@ -3104,7 +3104,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.5,
-      "numUtterances": 1,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_50_33__NZ0001(90).json"
     },
     {
@@ -3113,7 +3113,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_50_33__SK0003(58).json"
     },
     {
@@ -3131,7 +3131,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 15,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_50_33__TJ0005(64).json"
     },
     {
@@ -3158,7 +3158,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_51_57__IN0009(5).json"
     },
     {
@@ -3176,7 +3176,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 2,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_10_51_57__NZ0001(90).json"
     },
     {
@@ -3194,7 +3194,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 61.7,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_10_51_57__SK0035(91).json"
     },
     {
@@ -3221,7 +3221,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_10_51_57__UD0411(83).json"
     },
     {
@@ -3230,7 +3230,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 1,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_11_16_32__IN0009(5).json"
     },
     {
@@ -3248,7 +3248,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.8,
-      "numUtterances": 0,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_11_16_32__NZ0001(90).json"
     },
     {
@@ -3257,7 +3257,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 1,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_11_16_32__SK0003(58).json"
     },
     {
@@ -3266,7 +3266,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.1,
-      "numUtterances": 4,
+      "numUtterances": 9,
       "sessionFile": "sessions/2026_07_09_11_16_32__SK0035(91).json"
     },
     {
@@ -3275,7 +3275,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 63.0,
-      "numUtterances": 0,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_11_16_32__TJ0005(64).json"
     },
     {
@@ -3284,7 +3284,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 6,
       "sessionFile": "sessions/2026_07_09_11_16_32__UD0302(78).json"
     },
     {
@@ -3293,7 +3293,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_11_16_32__UD0411(83).json"
     },
     {
@@ -3311,7 +3311,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.3,
-      "numUtterances": 4,
+      "numUtterances": 0,
       "sessionFile": "sessions/2026_07_09_11_28_12__NM0154(42).json"
     },
     {
@@ -3374,7 +3374,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 2,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_11_39_51__IN0009(5).json"
     },
     {
@@ -3383,7 +3383,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 1,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_11_39_51__NM0154(42).json"
     },
     {
@@ -3392,7 +3392,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_11_39_51__NZ0001(90).json"
     },
     {
@@ -3401,7 +3401,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_11_39_51__SK0003(58).json"
     },
     {
@@ -3410,7 +3410,7 @@
       "vesselId": "SK0035(91)",
       "artifactType": "dogu",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_11_39_51__SK0035(91).json"
     },
     {
@@ -3419,7 +3419,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 1,
       "sessionFile": "sessions/2026_07_09_11_39_51__TJ0005(64).json"
     },
     {
@@ -3428,7 +3428,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 61.9,
-      "numUtterances": 1,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_11_39_51__UD0302(78).json"
     },
     {
@@ -3437,7 +3437,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_11_39_51__UD0411(83).json"
     },
     {
@@ -3446,7 +3446,7 @@
       "vesselId": "IN0009(5)",
       "artifactType": "pottery",
       "durationSec": 61.3,
-      "numUtterances": 0,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_11_51_37__IN0009(5).json"
     },
     {
@@ -3455,7 +3455,7 @@
       "vesselId": "NM0154(42)",
       "artifactType": "pottery",
       "durationSec": 59.7,
-      "numUtterances": 2,
+      "numUtterances": 4,
       "sessionFile": "sessions/2026_07_09_11_51_37__NM0154(42).json"
     },
     {
@@ -3464,7 +3464,7 @@
       "vesselId": "NZ0001(90)",
       "artifactType": "dogu",
       "durationSec": 61.9,
-      "numUtterances": 0,
+      "numUtterances": 7,
       "sessionFile": "sessions/2026_07_09_11_51_37__NZ0001(90).json"
     },
     {
@@ -3473,7 +3473,7 @@
       "vesselId": "SK0003(58)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 0,
+      "numUtterances": 8,
       "sessionFile": "sessions/2026_07_09_11_51_37__SK0003(58).json"
     },
     {
@@ -3482,7 +3482,7 @@
       "vesselId": "TJ0005(64)",
       "artifactType": "pottery",
       "durationSec": 61.3,
-      "numUtterances": 0,
+      "numUtterances": 3,
       "sessionFile": "sessions/2026_07_09_11_51_37__TJ0005(64).json"
     },
     {
@@ -3491,7 +3491,7 @@
       "vesselId": "UD0302(78)",
       "artifactType": "pottery",
       "durationSec": 62.0,
-      "numUtterances": 0,
+      "numUtterances": 5,
       "sessionFile": "sessions/2026_07_09_11_51_37__UD0302(78).json"
     },
     {
@@ -3500,7 +3500,7 @@
       "vesselId": "UD0411(83)",
       "artifactType": "pottery",
       "durationSec": 61.5,
-      "numUtterances": 0,
+      "numUtterances": 2,
       "sessionFile": "sessions/2026_07_09_11_51_37__UD0411(83).json"
     }
   ]
