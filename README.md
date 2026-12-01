@@ -26,6 +26,7 @@ chmod +x scripts/run_all_train_eval_replay.sh
 MAX_INSTANCES=0 EPOCHS=5 ROLLOUT_SEC=30.0 ./scripts/run_all_train_eval_replay.sh v1
 
 # 7. Launch Dashboard (Tab 1: 3D + transcript verification, Tab 2: EDA & folder audit, Tab 3: Reference, Tab 4: Smoke Test & Combinations)
+python scripts/build_visitor_site.py --version v1 --out_dir visitor_site --workers 4
 streamlit run dashboard/app.py --server.enableCORS=false --server.enableXsrfProtection=false
 
 URL
