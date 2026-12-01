@@ -1,0 +1,3507 @@
+{
+  "version": "v1",
+  "vessels": {
+    "IN0009(5)": {
+      "meshFile": "meshes/IN0009_5_.json",
+      "meshCenter": [
+        6.96999979019165,
+        5.840000152587891,
+        155.0500030517578
+      ],
+      "meshRadius": 195.13,
+      "artifactType": "pottery"
+    },
+    "NM0154(42)": {
+      "meshFile": "meshes/NM0154_42_.json",
+      "meshCenter": [
+        1.25,
+        4.179999828338623,
+        155.72000122070312
+      ],
+      "meshRadius": 186.45,
+      "artifactType": "pottery"
+    },
+    "NZ0001(90)": {
+      "meshFile": "meshes/NZ0001_90_.json",
+      "meshCenter": [
+        -11.989999771118164,
+        -1.0099999904632568,
+        52.709999084472656
+      ],
+      "meshRadius": 57.37,
+      "artifactType": "dogu"
+    },
+    "SK0003(58)": {
+      "meshFile": "meshes/SK0003_58_.json",
+      "meshCenter": [
+        -2.9000000953674316,
+        -0.3499999940395355,
+        56.65999984741211
+      ],
+      "meshRadius": 106.68,
+      "artifactType": "pottery"
+    },
+    "SK0035(91)": {
+      "meshFile": "meshes/SK0035_91_.json",
+      "meshCenter": [
+        12.239999771118164,
+        2.369999885559082,
+        86.4800033569336
+      ],
+      "meshRadius": 88.61,
+      "artifactType": "dogu"
+    },
+    "TJ0005(64)": {
+      "meshFile": "meshes/TJ0005_64_.json",
+      "meshCenter": [
+        -3.390000104904175,
+        -2.0399999618530273,
+        139.02999877929688
+      ],
+      "meshRadius": 183.05,
+      "artifactType": "pottery"
+    },
+    "UD0302(78)": {
+      "meshFile": "meshes/UD0302_78_.json",
+      "meshCenter": [
+        -1.3600000143051147,
+        2.4100000858306885,
+        115.22000122070312
+      ],
+      "meshRadius": 141.62,
+      "artifactType": "pottery"
+    },
+    "UD0411(83)": {
+      "meshFile": "meshes/UD0411_83_.json",
+      "meshCenter": [
+        -1.3799999952316284,
+        -0.8500000238418579,
+        160.27999877929688
+      ],
+      "meshRadius": 205.42,
+      "artifactType": "pottery"
+    }
+  },
+  "sessions": [
+    {
+      "sessionKey": "2026_07_07_09_34_40__IN0009(5)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_09_34_40__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__NM0154(42)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_09_34_40__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__NZ0001(90)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 60.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_09_34_40__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__SK0003(58)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_09_34_40__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__SK0035(91)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.6,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_09_34_40__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__TJ0005(64)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_09_34_40__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__UD0302(78)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_09_34_40__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_34_40__UD0411(83)",
+      "sessionFolder": "2026_07_07_09_34_40",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_09_34_40__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__IN0009(5)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__NM0154(42)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__NZ0001(90)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.3,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__SK0003(58)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.2,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__SK0035(91)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__TJ0005(64)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__UD0302(78)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_09_49_29__UD0411(83)",
+      "sessionFolder": "2026_07_07_09_49_29",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_09_49_29__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__IN0009(5)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_10_17_39__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__NM0154(42)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_17_39__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__NZ0001(90)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 59.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_10_17_39__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__SK0003(58)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 59.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_10_17_39__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__SK0035(91)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_10_17_39__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__TJ0005(64)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_10_17_39__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__UD0302(78)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.2,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_10_17_39__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_17_39__UD0411(83)",
+      "sessionFolder": "2026_07_07_10_17_39",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_10_17_39__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__IN0009(5)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__NM0154(42)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_10_43_53__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__NZ0001(90)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 48.2,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__SK0003(58)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__SK0035(91)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 51.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__TJ0005(64)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__UD0302(78)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_43_53__UD0411(83)",
+      "sessionFolder": "2026_07_07_10_43_53",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_10_43_53__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__IN0009(5)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_10_56_30__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__NM0154(42)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_10_56_30__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__NZ0001(90)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 60.4,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_10_56_30__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__SK0003(58)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_10_56_30__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__SK0035(91)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_10_56_30__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__TJ0005(64)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_10_56_30__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__UD0302(78)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 60.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_10_56_30__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_10_56_30__UD0411(83)",
+      "sessionFolder": "2026_07_07_10_56_30",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.6,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_10_56_30__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__IN0009(5)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_11_42_59__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__NM0154(42)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_11_42_59__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__NZ0001(90)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_11_42_59__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__SK0003(58)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_11_42_59__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__SK0035(91)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_11_42_59__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__TJ0005(64)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_11_42_59__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__UD0302(78)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.5,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_11_42_59__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_11_42_59__UD0411(83)",
+      "sessionFolder": "2026_07_07_11_42_59",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_11_42_59__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__IN0009(5)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 60.8,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_12_28_24__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__NM0154(42)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_28_24__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__NZ0001(90)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 59.5,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_12_28_24__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__SK0003(58)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_12_28_24__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__SK0035(91)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 56.0,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_12_28_24__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__TJ0005(64)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_12_28_24__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__UD0302(78)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 54.8,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_28_24__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_28_24__UD0411(83)",
+      "sessionFolder": "2026_07_07_12_28_24",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 56.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_12_28_24__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__IN0009(5)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 11,
+      "sessionFile": "sessions/2026_07_07_12_30_34__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__NM0154(42)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_12_30_34__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__NZ0001(90)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_12_30_34__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__SK0003(58)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_12_30_34__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__SK0035(91)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_12_30_34__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__TJ0005(64)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_30_34__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__UD0302(78)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_12_30_34__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_30_34__UD0411(83)",
+      "sessionFolder": "2026_07_07_12_30_34",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_12_30_34__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__IN0009(5)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_12_45_00__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__NM0154(42)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_12_45_00__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__NZ0001(90)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.2,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_45_00__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__SK0003(58)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_12_45_00__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__SK0035(91)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.1,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_12_45_00__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__TJ0005(64)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.1,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_45_00__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__UD0302(78)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_12_45_00__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_12_45_00__UD0411(83)",
+      "sessionFolder": "2026_07_07_12_45_00",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_12_45_00__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__IN0009(5)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_13_25_44__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__NM0154(42)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.4,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_13_25_44__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__NZ0001(90)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.5,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_13_25_44__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__SK0003(58)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_13_25_44__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__SK0035(91)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.5,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_13_25_44__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__TJ0005(64)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.2,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_13_25_44__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__UD0302(78)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_13_25_44__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_13_25_44__UD0411(83)",
+      "sessionFolder": "2026_07_07_13_25_44",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_13_25_44__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__IN0009(5)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_14_37_02__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__NM0154(42)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_14_37_02__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__NZ0001(90)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_14_37_02__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__SK0003(58)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_14_37_02__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__SK0035(91)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_14_37_02__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__TJ0005(64)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.2,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_14_37_02__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__UD0302(78)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_14_37_02__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_37_02__UD0411(83)",
+      "sessionFolder": "2026_07_07_14_37_02",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.3,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_14_37_02__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__IN0009(5)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.6,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_14_49_10__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__NM0154(42)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_14_49_10__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__NZ0001(90)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_14_49_10__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__SK0003(58)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_14_49_10__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__SK0035(91)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_14_49_10__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__TJ0005(64)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.1,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_14_49_10__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__UD0302(78)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_14_49_10__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_14_49_10__UD0411(83)",
+      "sessionFolder": "2026_07_07_14_49_10",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_14_49_10__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__IN0009(5)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.7,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_14_18__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__NM0154(42)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_14_18__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__NZ0001(90)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.8,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_14_18__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__SK0003(58)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_14_18__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__SK0035(91)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_14_18__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__TJ0005(64)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_15_14_18__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__UD0302(78)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.5,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_14_18__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_14_18__UD0411(83)",
+      "sessionFolder": "2026_07_07_15_14_18",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_15_14_18__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__IN0009(5)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.5,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_28_45__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__NM0154(42)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_28_45__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__NZ0001(90)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_15_28_45__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__SK0003(58)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.2,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_28_45__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__SK0035(91)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.3,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_15_28_45__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__TJ0005(64)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_28_45__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__UD0302(78)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_15_28_45__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_28_45__UD0411(83)",
+      "sessionFolder": "2026_07_07_15_28_45",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.4,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_15_28_45__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__IN0009(5)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_15_42_11__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__NM0154(42)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.5,
+      "numUtterances": 12,
+      "sessionFile": "sessions/2026_07_07_15_42_11__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__NZ0001(90)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.4,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_15_42_11__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__SK0003(58)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 60.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_42_11__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__SK0035(91)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.8,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_15_42_11__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__TJ0005(64)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_42_11__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__UD0302(78)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.4,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_15_42_11__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_42_11__UD0411(83)",
+      "sessionFolder": "2026_07_07_15_42_11",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_42_11__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__IN0009(5)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.6,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_15_49_03__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__NM0154(42)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 12,
+      "sessionFile": "sessions/2026_07_07_15_49_03__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__NZ0001(90)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_49_03__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__SK0003(58)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_49_03__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__SK0035(91)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_49_03__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__TJ0005(64)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.5,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_15_49_03__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__UD0302(78)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_49_03__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_49_03__UD0411(83)",
+      "sessionFolder": "2026_07_07_15_49_03",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_15_49_03__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__IN0009(5)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 52.6,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_52_40__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__NM0154(42)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 58.1,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_52_40__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__NZ0001(90)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 57.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_52_40__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__SK0003(58)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 55.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_15_52_40__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__SK0035(91)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 58.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_15_52_40__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__TJ0005(64)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 55.9,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_15_52_40__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__UD0302(78)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 57.4,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_15_52_40__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_15_52_40__UD0411(83)",
+      "sessionFolder": "2026_07_07_15_52_40",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 56.7,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_15_52_40__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_01_16__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_01_16",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 11,
+      "sessionFile": "sessions/2026_07_07_16_01_16__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.2,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_06_40__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 58.2,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_06_40__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 59.3,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_16_06_40__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 57.4,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_16_06_40__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 59.7,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_16_06_40__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_06_40__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_06_40__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_06_40__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_06_40",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_16_06_40__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_08_02__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 60.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_08_02__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_08_02__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_08_02__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_08_02__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_08_02__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_08_02__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_08_02__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_08_02",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_16_08_02__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_17_51__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_16_17_51__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.2,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_17_51__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_17_51",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_16_17_51__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_23_46__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.4,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_23_46__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_23_46__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_16_23_46__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_16_23_46__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_23_46__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 13,
+      "sessionFile": "sessions/2026_07_07_16_23_46__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_23_46__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_23_46",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_23_46__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_16_36_30__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.6,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_16_36_30__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.5,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_36_30__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_07_16_36_30__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 63.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_07_16_36_30__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.8,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_07_16_36_30__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_07_16_36_30__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_36_30__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_36_30",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_36_30__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__IN0009(5)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_49_22__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__NM0154(42)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_07_16_49_22__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__NZ0001(90)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_16_49_22__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__SK0003(58)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.4,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_16_49_22__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__SK0035(91)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.6,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_16_49_22__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__TJ0005(64)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_16_49_22__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__UD0302(78)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_07_16_49_22__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_16_49_22__UD0411(83)",
+      "sessionFolder": "2026_07_07_16_49_22",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_07_16_49_22__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__IN0009(5)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_07_17_05_19__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__NM0154(42)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.6,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_07_17_05_19__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__NZ0001(90)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_17_05_19__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__SK0003(58)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_17_05_19__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__SK0035(91)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_17_05_19__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__TJ0005(64)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.8,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_07_17_05_19__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__UD0302(78)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_17_05_19__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_07_17_05_19__UD0411(83)",
+      "sessionFolder": "2026_07_07_17_05_19",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_07_17_05_19__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__IN0009(5)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_04_22__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__NM0154(42)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_08_08_04_22__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__NZ0001(90)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_04_22__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__SK0003(58)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_08_08_04_22__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__SK0035(91)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_04_22__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__TJ0005(64)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_08_04_22__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__UD0302(78)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_08_08_04_22__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_04_22__UD0411(83)",
+      "sessionFolder": "2026_07_08_08_04_22",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_04_22__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__IN0009(5)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_08_16_42__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__NM0154(42)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.3,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_08_16_42__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__NZ0001(90)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_08_08_16_42__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__SK0003(58)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_08_08_16_42__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__SK0035(91)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_08_08_16_42__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__TJ0005(64)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_08_08_16_42__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__UD0302(78)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_16_42__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_16_42__UD0411(83)",
+      "sessionFolder": "2026_07_08_08_16_42",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_16_42__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__IN0009(5)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_28_59__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__NM0154(42)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_28_59__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__NZ0001(90)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_08_28_59__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__SK0003(58)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.4,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_28_59__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__SK0035(91)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 60.4,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_28_59__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__TJ0005(64)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_08_28_59__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__UD0302(78)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_08_28_59__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_08_08_28_59__UD0411(83)",
+      "sessionFolder": "2026_07_08_08_28_59",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_08_08_28_59__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__IN0009(5)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_08_09_04_34__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__NM0154(42)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.6,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_09_04_34__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__NZ0001(90)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_09_04_34__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__SK0003(58)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_09_04_34__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__SK0035(91)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_09_04_34__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__TJ0005(64)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 60.2,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_09_04_34__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__UD0302(78)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_09_04_34__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_04_34__UD0411(83)",
+      "sessionFolder": "2026_07_08_09_04_34",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_08_09_04_34__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__IN0009(5)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_08_09_16_57__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__NM0154(42)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_08_09_16_57__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__NZ0001(90)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_08_09_16_57__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__SK0003(58)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_08_09_16_57__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__SK0035(91)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.8,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_08_09_16_57__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__TJ0005(64)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 60.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_09_16_57__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__UD0302(78)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_08_09_16_57__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_08_09_16_57__UD0411(83)",
+      "sessionFolder": "2026_07_08_09_16_57",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_08_09_16_57__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__IN0009(5)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_08_15_01__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__NM0154(42)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_08_15_01__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__NZ0001(90)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.7,
+      "numUtterances": 15,
+      "sessionFile": "sessions/2026_07_09_08_15_01__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__SK0003(58)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 13,
+      "sessionFile": "sessions/2026_07_09_08_15_01__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__SK0035(91)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_08_15_01__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__TJ0005(64)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_08_15_01__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__UD0302(78)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_08_15_01__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_15_01__UD0411(83)",
+      "sessionFolder": "2026_07_09_08_15_01",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 16,
+      "sessionFile": "sessions/2026_07_09_08_15_01__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__IN0009(5)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_08_33_56__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__NM0154(42)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_09_08_33_56__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__NZ0001(90)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_09_08_33_56__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__SK0003(58)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_08_33_56__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__SK0035(91)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.4,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_08_33_56__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__TJ0005(64)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_09_08_33_56__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__UD0302(78)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 11,
+      "sessionFile": "sessions/2026_07_09_08_33_56__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_08_33_56__UD0411(83)",
+      "sessionFolder": "2026_07_09_08_33_56",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.5,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_08_33_56__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 58.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_09_11_53__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 51.7,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_09_11_53__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__NZ0001(90)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 29.3,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_09_11_53__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__SK0003(58)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 59.1,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_09_11_53__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__SK0035(91)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 52.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_09_11_53__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 49.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_09_11_53__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__UD0302(78)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 48.1,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_09_09_11_53__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_11_53__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_11_53",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 58.8,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_09_11_53__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_24_08__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_24_08",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 56.8,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_09_09_24_08__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_24_08__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_24_08",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_09_24_08__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_09_27_51__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.4,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_09_27_51__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__NZ0001(90)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_09_27_51__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__SK0003(58)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_09_27_51__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__SK0035(91)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.6,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_09_27_51__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.2,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_09_27_51__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__UD0302(78)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_09_27_51__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_27_51__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_27_51",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_09_27_51__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__NZ0001(90)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__SK0003(58)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.1,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__SK0035(91)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 35.3,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_09_09_37_10__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__UD0302(78)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_09_37_10__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_37_10__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_37_10",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_09_37_10__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_09_09_40_59__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_09_40_59__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__NZ0001(90)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 14,
+      "sessionFile": "sessions/2026_07_09_09_40_59__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__SK0003(58)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.1,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_09_09_40_59__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__SK0035(91)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 11,
+      "sessionFile": "sessions/2026_07_09_09_40_59__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_09_40_59__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__UD0302(78)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 13,
+      "sessionFile": "sessions/2026_07_09_09_40_59__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_40_59__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_40_59",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_09_40_59__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 10,
+      "sessionFile": "sessions/2026_07_09_09_54_44__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.5,
+      "numUtterances": 6,
+      "sessionFile": "sessions/2026_07_09_09_54_44__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__NZ0001(90)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 12,
+      "sessionFile": "sessions/2026_07_09_09_54_44__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__SK0003(58)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_09_54_44__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__SK0035(91)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_09_54_44__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__TJ0005(64)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_09_54_44__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__UD0302(78)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_09_54_44__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_54_44__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_54_44",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.7,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_09_54_44__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_55_11__IN0009(5)",
+      "sessionFolder": "2026_07_09_09_55_11",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.8,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_09_55_11__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_55_11__NM0154(42)",
+      "sessionFolder": "2026_07_09_09_55_11",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_09_55_11__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_09_55_11__UD0411(83)",
+      "sessionFolder": "2026_07_09_09_55_11",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_09_55_11__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 59.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_05_21__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 56.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_05_21__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 56.8,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_05_21__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 48.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_05_21__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 58.3,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_05_21__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 56.0,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_10_05_21__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_05_21__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_05_21",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 55.8,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_10_05_21__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_06_46__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_06_46",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 9,
+      "sessionFile": "sessions/2026_07_09_10_06_46__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 56.9,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_10_17_37__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 55.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_10_17_37__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 57.4,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_17_37__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 45.9,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_10_17_37__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__SK0035(91)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 55.2,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_10_17_37__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 56.1,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_10_17_37__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 56.2,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_10_17_37__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_17_37__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_17_37",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 52.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_10_17_37__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_10_25_40__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_10_25_40__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 63.0,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_10_25_40__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 7,
+      "sessionFile": "sessions/2026_07_09_10_25_40__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__SK0035(91)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.3,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_10_25_40__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_25_40__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.1,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_10_25_40__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_25_40__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_25_40",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 3,
+      "sessionFile": "sessions/2026_07_09_10_25_40__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 56.3,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.2,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_28_28__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_28_28__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_28_28",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_28_28__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.4,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__SK0035(91)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_41_21__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_41_21",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_41_21__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 5,
+      "sessionFile": "sessions/2026_07_09_10_50_33__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.0,
+      "numUtterances": 8,
+      "sessionFile": "sessions/2026_07_09_10_50_33__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.5,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_50_33__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_50_33__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__SK0035(91)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.2,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_50_33__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 15,
+      "sessionFile": "sessions/2026_07_09_10_50_33__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_50_33__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_50_33__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_50_33",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_50_33__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__IN0009(5)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_51_57__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__NM0154(42)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.8,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_51_57__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__NZ0001(90)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_10_51_57__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__SK0003(58)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_51_57__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__SK0035(91)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 61.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_51_57__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__TJ0005(64)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_51_57__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__UD0302(78)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.6,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_10_51_57__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_10_51_57__UD0411(83)",
+      "sessionFolder": "2026_07_09_10_51_57",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_10_51_57__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__IN0009(5)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_11_16_32__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__NM0154(42)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.6,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_11_16_32__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__NZ0001(90)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_16_32__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__SK0003(58)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_11_16_32__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__SK0035(91)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.1,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_11_16_32__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__TJ0005(64)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 63.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_16_32__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__UD0302(78)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_16_32__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_16_32__UD0411(83)",
+      "sessionFolder": "2026_07_09_11_16_32",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_16_32__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__IN0009(5)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 60.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__NM0154(42)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.3,
+      "numUtterances": 4,
+      "sessionFile": "sessions/2026_07_09_11_28_12__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__NZ0001(90)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__SK0003(58)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.8,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__SK0035(91)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__TJ0005(64)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.7,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__UD0302(78)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_28_12__UD0411(83)",
+      "sessionFolder": "2026_07_09_11_28_12",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_28_12__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__IN0009(5)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_11_39_51__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__NM0154(42)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_11_39_51__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__NZ0001(90)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_39_51__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__SK0003(58)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_39_51__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__SK0035(91)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "SK0035(91)",
+      "artifactType": "dogu",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_39_51__SK0035(91).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__TJ0005(64)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_39_51__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__UD0302(78)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 61.9,
+      "numUtterances": 1,
+      "sessionFile": "sessions/2026_07_09_11_39_51__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_39_51__UD0411(83)",
+      "sessionFolder": "2026_07_09_11_39_51",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_39_51__UD0411(83).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__IN0009(5)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "IN0009(5)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__IN0009(5).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__NM0154(42)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "NM0154(42)",
+      "artifactType": "pottery",
+      "durationSec": 59.7,
+      "numUtterances": 2,
+      "sessionFile": "sessions/2026_07_09_11_51_37__NM0154(42).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__NZ0001(90)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "NZ0001(90)",
+      "artifactType": "dogu",
+      "durationSec": 61.9,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__NZ0001(90).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__SK0003(58)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "SK0003(58)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__SK0003(58).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__TJ0005(64)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "TJ0005(64)",
+      "artifactType": "pottery",
+      "durationSec": 61.3,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__TJ0005(64).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__UD0302(78)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "UD0302(78)",
+      "artifactType": "pottery",
+      "durationSec": 62.0,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__UD0302(78).json"
+    },
+    {
+      "sessionKey": "2026_07_09_11_51_37__UD0411(83)",
+      "sessionFolder": "2026_07_09_11_51_37",
+      "vesselId": "UD0411(83)",
+      "artifactType": "pottery",
+      "durationSec": 61.5,
+      "numUtterances": 0,
+      "sessionFile": "sessions/2026_07_09_11_51_37__UD0411(83).json"
+    }
+  ]
+}

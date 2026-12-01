@@ -6,7 +6,6 @@ _wf_component
 smoke_artifacts
 replay_bundles
 *:Zone.Identifier
-visitor_site
 
 # package management
 uv.lock

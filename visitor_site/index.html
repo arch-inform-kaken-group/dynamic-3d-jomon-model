@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitors Gallery — 3D Jōmon Artifact Gaze &amp; Speech | divergence-convergence.com</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0e1117;
+      color: #e5e7eb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+    }
+    .page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 14px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #f9fafb;
+    }
+    .header .sub {
+      font-size: 0.84rem;
+      color: #9ca3af;
+    }
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 12px;
+      background: #161920;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ctrl-group label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+    select, input[type="range"] {
+      width: 100%;
+      background: #0f131a;
+      color: #f3f4f6;
+      border: 1px solid #333b4d;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+    }
+    input[type="range"] {
+      padding: 4px 0;
+      background: transparent;
+      border: none;
+      accent-color: #4cc9f0;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .views-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      height: 430px;
+    }
+    .view-card {
+      background: #161920;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+    .view-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .view-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #90e0ef;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .btn {
+      background: #2b2d42;
+      color: #f9fafb;
+      border: 1px solid #49506b;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #373a54; }
+    .btn-play {
+      background: #e63946;
+      border-color: #e63946;
+      font-weight: 700;
+      padding: 4px 11px;
+    }
+    .btn-play:hover { background: #d62839; }
+    .pov-chk {
+      font-size: 0.74rem;
+      color: #e2e8f0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .canvas-mount {
+      flex: 1;
+      width: 100%;
+      min-height: 200px;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: grab;
+      background: #161920;
+    }
+    .media-card {
+      background: #161920;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hud-utt {
+      flex: 1;
+      height: 26px;
+      line-height: 26px;
+      padding: 0 10px;
+      background: #1f2430;
+      border-left: 4px solid #2ecc71;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #e9fffa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .gain-box {
+      font-size: 0.76rem;
+      color: #ffd166;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gain-box input { width: 78px; }
+    canvas.strip {
+      width: 100%;
+      border-radius: 4px;
+      background: #10131a;
+      display: block;
+      cursor: pointer;
+    }
+    .tx-panel {
+      background: #161920;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 12px;
+      height: 582px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .tx-heading {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f9fafb;
+      margin-bottom: 10px;
+    }
+    .tx-row {
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .tx-row:hover { background: rgba(255, 255, 255, 0.06); }
+    .tx-row.active {
+      background: rgba(46, 204, 113, 0.22);
+      border-left-color: #2ecc71;
+    }
+    .tx-time {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #9ca3af;
+    }
+    .tx-text {
+      font-size: 0.82rem;
+      color: #e5e7eb;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .status-msg {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    @media (max-width: 1020px) {
+      .controls-bar { grid-template-columns: 1fr 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+      .views-pair { grid-template-columns: 1fr; height: auto; }
+      .view-card { height: 340px; }
+      .tx-panel { height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>Visitors Gallery — 3D Jōmon Artifact Gaze &amp; Speech</h1>
+      <div class="sub" id="status_sub">Loading manifest.json…</div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <label for="sel_vessel"><span>1. Artifact</span><span id="lbl_art_type"></span></label>
+        <select id="sel_vessel"></select>
+      </div>
+      <div class="ctrl-group">
+        <label for="sel_session"><span>2. Visitor Session</span><span id="lbl_sess_count"></span></label>
+        <select id="sel_session"></select>
+      </div>
+      <div class="ctrl-group">
+        <label for="rng_pts"><span>3. Window Points (1–5)</span><span id="lbl_pts">5 pts</span></label>
+        <input id="rng_pts" type="range" min="1" max="5" step="1" value="3" />
+      </div>
+      <div class="ctrl-group">
+        <label for="sel_speed"><span>4. Playback Speed</span></label>
+        <select id="sel_speed">
+          <option value="1.0" selected>1.0x (Normal)</option>
+          <option value="0.5">0.5x (Half Speed)</option>
+          <option value="0.25">0.25x (Quarter Speed)</option>
+          <option value="0.1">0.1x (Ultra Slow)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <div class="views-pair">
+          <div class="view-card">
+            <div class="view-toolbar">
+              <span class="view-title">POV View</span>
+              <button id="btn_play" class="btn btn-play" type="button">▶ Play</button>
+              <button id="btn_restart" class="btn" type="button">↺ Reset</button>
+              <button id="btn_reset_pov" class="btn" type="button">Reset Cam</button>
+              <label class="pov-chk"><input id="chk_pov" type="checkbox" checked /> POV Lock</label>
+            </div>
+            <div id="mount_pov" class="canvas-mount"></div>
+          </div>
+
+          <div class="view-card">
+            <div class="view-toolbar">
+              <span class="view-title">Controllable View</span>
+              <button id="btn_reset_ctrl" class="btn" type="button">Reset Angle</button>
+            </div>
+            <div id="mount_ctrl" class="canvas-mount"></div>
+          </div>
+        </div>
+
+        <div class="media-card">
+          <audio id="rt_audio" preload="metadata" style="display:none;"></audio>
+          <div class="hud-row">
+            <div id="hud_utt" class="hud-utt">（無発話 / Silent）</div>
+            <label class="gain-box">
+              Gain <span id="lbl_gain">1.5x</span>
+              <input id="rng_gain" type="range" min="0.5" max="4.0" step="0.1" value="1.5" />
+            </label>
+          </div>
+          <canvas id="wave_canvas" class="strip" height="36"></canvas>
+          <canvas id="tl_canvas" class="strip" height="38"></canvas>
+        </div>
+      </div>
+
+      <div class="tx-panel">
+        <div class="tx-heading">Commentary Transcript (Voice-Anonymized Audio)</div>
+        <div id="tx_list"><div class="status-msg">Select a session to load utterances.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      const selVessel = document.getElementById("sel_vessel");
+      const selSession = document.getElementById("sel_session");
+      const rngPts = document.getElementById("rng_pts");
+      const selSpeed = document.getElementById("sel_speed");
+      const lblPts = document.getElementById("lbl_pts");
+      const lblArtType = document.getElementById("lbl_art_type");
+      const lblSessCount = document.getElementById("lbl_sess_count");
+      const statusSub = document.getElementById("status_sub");
+
+      const audio = document.getElementById("rt_audio");
+      const btnPlay = document.getElementById("btn_play");
+      const btnRestart = document.getElementById("btn_restart");
+      const btnResetPov = document.getElementById("btn_reset_pov");
+      const btnResetCtrl = document.getElementById("btn_reset_ctrl");
+      const chkPov = document.getElementById("chk_pov");
+      const rngGain = document.getElementById("rng_gain");
+      const lblGain = document.getElementById("lbl_gain");
+      const hudUtt = document.getElementById("hud_utt");
+      const waveCanvas = document.getElementById("wave_canvas");
+      const tlCanvas = document.getElementById("tl_canvas");
+      const txList = document.getElementById("tx_list");
+
+      const meshCache = new Map();
+      let manifest = null;
+      let currentSession = null;
+      let curIdx = 0;
+      let isPlaying = false;
+      let simTime = 0.0;
+      let lastWall = performance.now();
+      let lastRenderedIdx = -1;
+      let syncingAudio = false;
+      let povView = null;
+      let ctrlView = null;
+
+      function clearSceneGroup(scene) {
+        while (scene.children.length > 0) {
+          const obj = scene.children[0];
+          scene.remove(obj);
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        }
+      }
+
+      function createViewController(mountEl, isPovInitial) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x161920);
+        scene.up.set(0, 0, 1);
+
+        let curW = Math.max(mountEl.clientWidth || 440, 220);
+        let curH = Math.max(mountEl.clientHeight || 340, 180);
+        const camera = new THREE.PerspectiveCamera(42, curW / curH, 0.5, 5000);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(curW, curH);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.92;
+        mountEl.innerHTML = "";
+        mountEl.appendChild(renderer.domElement);
+
+        function syncViewportSize() {
+          const nw = Math.max(mountEl.clientWidth || curW || 440, 220);
+          const nh = Math.max(mountEl.clientHeight || curH || 180, 180);
+          if (nw !== curW || nh !== curH) {
+            curW = nw;
+            curH = nh;
+            camera.aspect = curW / curH;
+            camera.updateProjectionMatrix();
+            renderer.setSize(curW, curH);
+          }
+        }
+
+        if (window.ResizeObserver) {
+          new ResizeObserver(syncViewportSize).observe(mountEl);
+        }
+        window.addEventListener("resize", syncViewportSize);
+
+        let R = 120;
+        let pts = [];
+        let eyeOrig = [];
+        let ts = [];
+        let showEyeRay = true;
+        let povLocked = Boolean(isPovInitial);
+        let camRadius = R * 2.55;
+        let camTheta = -0.82;
+        let camPhi = 1.05;
+
+        let trailGeom = new THREE.BufferGeometry();
+        let trailLine = new THREE.Line(trailGeom, new THREE.LineBasicMaterial({ color: 0xe63946, linewidth: 3 }));
+        let activeSphere = new THREE.Mesh(
+          new THREE.SphereGeometry(2.5, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xffff00 })
+        );
+        let rayGeom = new THREE.BufferGeometry();
+        let rayLine = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0x00f5d4 }));
+
+        function setCameraFromSpherical() {
+          const sinP = Math.sin(camPhi);
+          camera.position.set(
+            camRadius * sinP * Math.cos(camTheta),
+            camRadius * sinP * Math.sin(camTheta),
+            camRadius * Math.cos(camPhi)
+          );
+          camera.up.set(0, 0, 1);
+          camera.lookAt(0, 0, 0);
+        }
+
+        function syncSphericalFromCamera() {
+          const len = Math.max(camera.position.length(), 1e-4);
+          camRadius = len;
+          camPhi = THREE.MathUtils.clamp(Math.acos(THREE.MathUtils.clamp(camera.position.z / len, -1, 1)), 0.05, Math.PI - 0.05);
+          camTheta = Math.atan2(camera.position.y, camera.position.x);
+        }
+
+        function applyPovForFrame(idx) {
+          const e = eyeOrig[idx] || [0, -R * 3.5, R * 1.8];
+          const g = pts[idx] || [0, 0, 0];
+          let vx = g[0] - e[0], vy = g[1] - e[1], vz = g[2] - e[2];
+          let dist = Math.hypot(vx, vy, vz);
+          if (dist < 1e-5) {
+            vx = -e[0]; vy = -e[1]; vz = -e[2];
+            dist = Math.hypot(vx, vy, vz) || 1.0;
+          }
+          const ux = vx / dist, uy = vy / dist, uz = vz / dist;
+          const d = R * 2.45;
+          camera.position.set(-ux * d, -uy * d, -uz * d);
+          camera.up.set(0, 0, 1);
+          camera.lookAt(0, 0, 0);
+        }
+
+        function rebuildScene(meshData, sessData, radiusVal) {
+          clearSceneGroup(scene);
+          R = Math.max(Number(radiusVal || 120), 20);
+          pts = sessData.pts || [];
+          eyeOrig = sessData.eyeOrig || [];
+          ts = sessData.ts || [];
+
+          camera.near = Math.max(0.1, R * 0.01);
+          camera.far = Math.max(2000, R * 30);
+          camera.updateProjectionMatrix();
+
+          scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+          const keyLight = new THREE.DirectionalLight(0xfff8ee, 0.65);
+          keyLight.position.set(R * 2.2, -R * 2.2, R * 2.4);
+          scene.add(keyLight);
+          const fillLight = new THREE.DirectionalLight(0xdbe8ff, 0.30);
+          fillLight.position.set(-R * 2.0, R * 1.8, -R * 1.2);
+          scene.add(fillLight);
+
+          if (meshData && meshData.texB64 && meshData.unrolledPos && meshData.unrolledPos.length > 0 && meshData.unrolledUv) {
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(meshData.unrolledPos.flat()), 3));
+            geom.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(meshData.unrolledUv.flat()), 2));
+            const mime = meshData.texMime || "image/jpeg";
+            const tex = new THREE.TextureLoader().load(`data:${mime};base64,${meshData.texB64}`, (t) => {
+              t.needsUpdate = true;
+            });
+            tex.encoding = THREE.sRGBEncoding;
+            tex.flipY = true;
+            const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.02, side: THREE.DoubleSide });
+            geom.computeVertexNormals();
+            scene.add(new THREE.Mesh(geom, mat));
+          } else if (meshData && meshData.verts && meshData.verts.length > 0 && meshData.faces && meshData.faces.length > 0) {
+            const nVerts = meshData.verts.length;
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(meshData.verts.flat()), 3));
+            const idxArr = nVerts > 65535
+              ? new Uint32Array(meshData.faces.flat())
+              : new Uint16Array(meshData.faces.flat());
+            geom.setIndex(new THREE.BufferAttribute(idxArr, 1));
+            let mat;
+            if (meshData.linRgbFlat && meshData.linRgbFlat.length === nVerts * 3) {
+              geom.setAttribute("color", new THREE.BufferAttribute(new Float32Array(meshData.linRgbFlat), 3));
+              mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02, side: THREE.DoubleSide });
+            } else {
+              mat = new THREE.MeshStandardMaterial({ color: 0xa8957e, roughness: 0.85, metalness: 0.02, side: THREE.DoubleSide });
+            }
+            geom.computeVertexNormals();
+            scene.add(new THREE.Mesh(geom, mat));
+          }
+
+          trailGeom = new THREE.BufferGeometry();
+          trailLine = new THREE.Line(trailGeom, new THREE.LineBasicMaterial({ color: 0xe63946, linewidth: 3 }));
+          scene.add(trailLine);
+
+          activeSphere = new THREE.Mesh(
+            new THREE.SphereGeometry(Math.max(R * 0.032, 1.8), 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xffff00 })
+          );
+          scene.add(activeSphere);
+
+          rayGeom = new THREE.BufferGeometry();
+          rayLine = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0x00f5d4 }));
+          rayLine.visible = showEyeRay;
+          scene.add(rayLine);
+
+          camRadius = R * 2.55;
+          if (povLocked) applyPovForFrame(0);
+          else setCameraFromSpherical();
+        }
+
+        let dragging = false;
+        let prevX = 0, prevY = 0;
+        renderer.domElement.addEventListener("pointerdown", (ev) => {
+          dragging = true;
+          prevX = ev.clientX;
+          prevY = ev.clientY;
+          renderer.domElement.style.cursor = "grabbing";
+          if (povLocked) {
+            povLocked = false;
+            if (isPovInitial && chkPov) chkPov.checked = false;
+            syncSphericalFromCamera();
+          }
+        });
+        window.addEventListener("pointerup", () => {
+          dragging = false;
+          renderer.domElement.style.cursor = "grab";
+        });
+        window.addEventListener("pointermove", (ev) => {
+          if (!dragging || povLocked) return;
+          const dx = ev.clientX - prevX;
+          const dy = ev.clientY - prevY;
+          prevX = ev.clientX;
+          prevY = ev.clientY;
+          camTheta -= dx * 0.008;
+          camPhi = THREE.MathUtils.clamp(camPhi - dy * 0.008, 0.05, Math.PI - 0.05);
+          setCameraFromSpherical();
+        });
+        renderer.domElement.addEventListener("wheel", (ev) => {
+          ev.preventDefault();
+          if (povLocked) {
+            povLocked = false;
+            if (isPovInitial && chkPov) chkPov.checked = false;
+            syncSphericalFromCamera();
+          }
+          camRadius = THREE.MathUtils.clamp(camRadius * (1 + ev.deltaY * 0.001), R * 0.45, R * 7.5);
+          setCameraFromSpherical();
+        }, { passive: false });
+
+        function updateFrame(idx, spanPts) {
+          if (!pts.length) return;
+          const s = Math.max(0, idx - spanPts + 1);
+          const tPts = pts.slice(s, idx + 1);
+          const tFlat = [];
+          for (const pt of tPts) tFlat.push(pt[0], pt[1], pt[2]);
+          trailGeom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(tFlat), 3));
+          trailGeom.computeBoundingSphere();
+
+          const curP = pts[idx] || [0, 0, 0];
+          const eyeP = eyeOrig[idx] || curP;
+          const vx = curP[0] - eyeP[0], vy = curP[1] - eyeP[1], vz = curP[2] - eyeP[2];
+          const dist = Math.hypot(vx, vy, vz) || 1.0;
+          const ux = vx / dist, uy = vy / dist, uz = vz / dist;
+          const lift = Math.max(R * 0.015, 1.0);
+          const cx = curP[0] + ux * lift;
+          const cy = curP[1] + uy * lift;
+          const cz = curP[2] + uz * lift;
+          activeSphere.position.set(cx, cy, cz);
+
+          const rayLen = Math.max(R * 0.75, 40.0);
+          rayGeom.setAttribute(
+            "position",
+            new THREE.BufferAttribute(new Float32Array([cx - ux * rayLen, cy - uy * rayLen, cz - uz * rayLen, cx, cy, cz]), 3)
+          );
+          rayGeom.computeBoundingSphere();
+
+          if (povLocked) applyPovForFrame(idx);
+        }
+
+        return {
+          rebuildScene,
+          updateFrame,
+          render: () => {
+            syncViewportSize();
+            renderer.render(scene, camera);
+          },
+          resetAngle: () => {
+            povLocked = false;
+            camRadius = R * 2.55;
+            camTheta = -0.82;
+            camPhi = 1.05;
+            setCameraFromSpherical();
+          },
+          setPovLocked: (v, idx) => {
+            povLocked = Boolean(v);
+            if (povLocked) applyPovForFrame(idx);
+            else syncSphericalFromCamera();
+          },
+        };
+      }
+
+      function getSpeedMult() {
+        return Math.max(0.05, parseFloat(selSpeed.value || "1.0"));
+      }
+
+      function getWinPts() {
+        return Math.max(1, Math.min(5, parseInt(rngPts.value || "5", 10)));
+      }
+
+      function syncPlayLabel() {
+        btnPlay.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+      }
+
+      function seekToTime(tSec) {
+        if (!currentSession || !currentSession.ts || !currentSession.ts.length) return;
+        const ts = currentSession.ts;
+        const dur = ts[ts.length - 1] || 0;
+        simTime = Math.max(0, Math.min(dur, Number(tSec || 0)));
+        let idx = 0;
+        while (idx < ts.length - 1 && ts[idx + 1] <= simTime) idx++;
+        curIdx = idx;
+        if (audio && audio.src) {
+          syncingAudio = true;
+          try {
+            audio.currentTime = simTime;
+          } finally {
+            setTimeout(() => { syncingAudio = false; }, 50);
+          }
+        }
+        renderFrame(curIdx);
+      }
+
+      function drawWaveAndTimeline(tSec, activeUtt) {
+        if (!currentSession) return;
+        const ts = currentSession.ts || [];
+        const dur = Math.max(ts[ts.length - 1] || 1.0, 0.1);
+        const prog = Math.min(1.0, Math.max(0.0, tSec / dur));
+        const gain = parseFloat(rngGain.value || "1.5") || 1.5;
+        lblGain.textContent = `${gain.toFixed(1)}x`;
+
+        const peaks = currentSession.waveformPeaks || [];
+        const barCount = peaks.length || 160;
+
+        const wctx = waveCanvas.getContext("2d");
+        const ww = waveCanvas.clientWidth || 640;
+        const wh = waveCanvas.clientHeight || 36;
+        if (waveCanvas.width !== ww || waveCanvas.height !== wh) {
+          waveCanvas.width = ww;
+          waveCanvas.height = wh;
+        }
+        wctx.clearRect(0, 0, ww, wh);
+        const stepW = ww / barCount;
+        for (let i = 0; i < barCount; i++) {
+          const pVal = peaks.length > 0 ? peaks[i] : (0.14 + 0.1 * Math.abs(Math.sin(i * 0.25)));
+          const amp = Math.min(1.0, pVal * gain) * (wh * 0.44);
+          const x = i * stepW;
+          wctx.fillStyle = (i / barCount) <= prog ? "#4cc9f0" : "#3a4052";
+          wctx.fillRect(x, (wh * 0.5) - amp, Math.max(1, stepW - 1), amp * 2);
+        }
+        wctx.strokeStyle = "#ff595e";
+        wctx.lineWidth = 2;
+        wctx.beginPath();
+        wctx.moveTo(prog * ww, 0);
+        wctx.lineTo(prog * ww, wh);
+        wctx.stroke();
+
+        const tctx = tlCanvas.getContext("2d");
+        const tw = tlCanvas.clientWidth || 640;
+        const th = tlCanvas.clientHeight || 38;
+        if (tlCanvas.width !== tw || tlCanvas.height !== th) {
+          tlCanvas.width = tw;
+          tlCanvas.height = th;
+        }
+        tctx.clearRect(0, 0, tw, th);
+        const utts = currentSession.utterances || [];
+        utts.forEach((u, i) => {
+          const x0 = (Math.max(0, u.start) / dur) * tw;
+          const x1 = (Math.min(dur, u.end) / dur) * tw;
+          const isAct = activeUtt && activeUtt === u;
+          tctx.fillStyle = isAct ? "#2ecc71" : "#f39c12";
+          tctx.fillRect(x0, 6 + (i % 2) * 14, Math.max(4, x1 - x0), 10);
+        });
+        tctx.strokeStyle = "#ff595e";
+        tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.moveTo(prog * tw, 0);
+        tctx.lineTo(prog * tw, th);
+        tctx.stroke();
+      }
+
+      function updateHUD(idx) {
+        if (!currentSession || !currentSession.ts || !currentSession.ts.length) return;
+        const t = currentSession.ts[idx];
+        const utts = currentSession.utterances || [];
+        const activeIdx = utts.findIndex((u) => t >= u.start && t <= u.end);
+        const active = activeIdx >= 0 ? utts[activeIdx] : null;
+        hudUtt.textContent = active
+          ? `[${Number(active.start).toFixed(1)}s–${Number(active.end).toFixed(1)}s] ${active.text}`
+          : "（無発話 / Silent）";
+        hudUtt.style.borderLeftColor = active ? "#2ecc71" : "#6c757d";
+
+        utts.forEach((_, i) => {
+          const row = document.getElementById(`tx_row_${i}`);
+          if (!row) return;
+          if (i === activeIdx) {
+            row.classList.add("active");
+            row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          } else {
+            row.classList.remove("active");
+          }
+        });
+        drawWaveAndTimeline(t, active);
+      }
+
+      function renderFrame(idx) {
+        if (!currentSession || !currentSession.ts || !currentSession.ts.length) return;
+        lastRenderedIdx = idx;
+        const span = getWinPts();
+        povView.updateFrame(idx, span);
+        ctrlView.updateFrame(idx, span);
+        updateHUD(idx);
+      }
+
+      function renderTranscriptList(utts) {
+        if (!utts || !utts.length) {
+          txList.innerHTML = '<div class="status-msg">No utterances recorded for this visitor session.</div>';
+          return;
+        }
+        txList.innerHTML = utts
+          .map((u, i) => {
+            const s = Number(u.start || 0).toFixed(1);
+            const e = Number(u.end || 0).toFixed(1);
+            const txt = String(u.text || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return `<div id="tx_row_${i}" class="tx-row" data-start="${Number(u.start || 0)}">`
+              + `<div class="tx-time">#${i + 1} [${s}s – ${e}s]</div>`
+              + `<div class="tx-text">${txt}</div>`
+              + `</div>`;
+          })
+          .join("");
+        txList.querySelectorAll(".tx-row").forEach((el) => {
+          el.addEventListener("click", () => {
+            seekToTime(parseFloat(el.dataset.start || "0"));
+          });
+        });
+      }
+
+      async function loadSelectedSession() {
+        if (!manifest) return;
+        const vid = selVessel.value;
+        const vMeta = (manifest.vessels || {})[vid] || {};
+        lblArtType.textContent = vMeta.artifactType ? `(${vMeta.artifactType})` : "";
+
+        const vSessions = (manifest.sessions || []).filter((s) => s.vesselId === vid);
+        lblSessCount.textContent = `${vSessions.length} sessions`;
+        const prevSessKey = selSession.value;
+        selSession.innerHTML = vSessions
+          .map((s) => `<option value="${s.sessionKey}">${s.sessionFolder} (${s.durationSec || 0}s · ${s.numUtterances || 0} utts)</option>`)
+          .join("");
+        if (vSessions.some((s) => s.sessionKey === prevSessKey)) {
+          selSession.value = prevSessKey;
+        }
+        const sMeta = vSessions.find((s) => s.sessionKey === selSession.value) || vSessions[0];
+        if (!sMeta) return;
+
+        isPlaying = false;
+        syncPlayLabel();
+        if (audio) audio.pause();
+
+        const meshPromise = vMeta.meshFile
+          ? (meshCache.has(vMeta.meshFile)
+              ? Promise.resolve(meshCache.get(vMeta.meshFile))
+              : fetch(vMeta.meshFile).then((r) => r.json()).then((d) => { meshCache.set(vMeta.meshFile, d); return d; }))
+          : Promise.resolve(null);
+
+        const sessPromise = fetch(sMeta.sessionFile).then((r) => r.json());
+        const [meshData, sessData] = await Promise.all([meshPromise, sessPromise]);
+
+        currentSession = sessData;
+        curIdx = 0;
+        simTime = (sessData.ts && sessData.ts.length) ? sessData.ts[0] : 0.0;
+        lastRenderedIdx = -1;
+
+        const boxR = sessData.boxR || vMeta.meshRadius || 120;
+        povView.rebuildScene(meshData, sessData, boxR);
+        ctrlView.rebuildScene(meshData, sessData, boxR);
+        renderTranscriptList(sessData.utterances || []);
+
+        if (sessData.audioUrl) {
+          audio.src = sessData.audioUrl;
+          audio.playbackRate = getSpeedMult();
+          audio.currentTime = simTime;
+        } else {
+          audio.removeAttribute("src");
+        }
+
+        renderFrame(0);
+        statusSub.textContent = `Dataset ${manifest.version || "v1"} · ${vid} · ${sMeta.sessionKey} (Voice-Anonymized Audio)`;
+      }
+
+      async function init() {
+        try {
+          const resp = await fetch("manifest.json");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          manifest = await resp.json();
+        } catch (err) {
+          statusSub.textContent = `Failed to load manifest.json (${err.message}). Run scripts/build_visitor_site.py first.`;
+          return;
+        }
+
+        povView = createViewController(document.getElementById("mount_pov"), true);
+        ctrlView = createViewController(document.getElementById("mount_ctrl"), false);
+
+        const vessels = Object.keys(manifest.vessels || {}).sort();
+        selVessel.innerHTML = vessels.map((v) => `<option value="${v}">${v}</option>`).join("");
+        selVessel.addEventListener("change", loadSelectedSession);
+        selSession.addEventListener("change", loadSelectedSession);
+
+        rngPts.addEventListener("input", () => {
+          lblPts.textContent = `${getWinPts()} pts`;
+          renderFrame(curIdx);
+        });
+        selSpeed.addEventListener("change", () => {
+          if (audio && audio.src) audio.playbackRate = getSpeedMult();
+        });
+        rngGain.addEventListener("input", () => renderFrame(curIdx));
+
+        function handleCanvasSeek(ev, canvasEl) {
+          if (!currentSession || !currentSession.ts || !currentSession.ts.length) return;
+          const rect = canvasEl.getBoundingClientRect();
+          const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(rect.width, 1)));
+          const dur = currentSession.ts[currentSession.ts.length - 1] || 0;
+          seekToTime(frac * dur);
+        }
+        waveCanvas.addEventListener("click", (ev) => handleCanvasSeek(ev, waveCanvas));
+        tlCanvas.addEventListener("click", (ev) => handleCanvasSeek(ev, tlCanvas));
+
+        if (audio) {
+          audio.addEventListener("play", () => {
+            if (syncingAudio) return;
+            isPlaying = true;
+            lastWall = performance.now();
+            syncPlayLabel();
+          });
+          audio.addEventListener("pause", () => {
+            if (syncingAudio) return;
+            isPlaying = false;
+            syncPlayLabel();
+          });
+          audio.addEventListener("seeked", () => {
+            if (syncingAudio) return;
+            seekToTime(audio.currentTime || 0);
+          });
+        }
+
+        btnPlay.addEventListener("click", () => {
+          isPlaying = !isPlaying;
+          lastWall = performance.now();
+          syncPlayLabel();
+          if (audio && audio.src) {
+            syncingAudio = true;
+            try {
+              if (isPlaying) {
+                audio.playbackRate = getSpeedMult();
+                audio.currentTime = simTime;
+                audio.play().catch(() => {});
+              } else {
+                audio.pause();
+              }
+            } finally {
+              setTimeout(() => { syncingAudio = false; }, 50);
+            }
+          }
+        });
+
+        btnRestart.addEventListener("click", () => {
+          isPlaying = false;
+          syncPlayLabel();
+          if (audio && audio.src) {
+            syncingAudio = true;
+            try { audio.pause(); } finally { setTimeout(() => { syncingAudio = false; }, 50); }
+          }
+          seekToTime(currentSession && currentSession.ts && currentSession.ts.length ? currentSession.ts[0] : 0);
+        });
+
+        btnResetPov.addEventListener("click", () => {
+          chkPov.checked = false;
+          povView.resetAngle();
+        });
+
+        btnResetCtrl.addEventListener("click", () => {
+          ctrlView.resetAngle();
+        });
+
+        chkPov.addEventListener("change", () => {
+          povView.setPovLocked(chkPov.checked, curIdx);
+        });
+
+        await loadSelectedSession();
+
+        function animate(now) {
+          if (currentSession && currentSession.ts && currentSession.ts.length > 1 && isPlaying) {
+            const ts = currentSession.ts;
+            const speedMult = getSpeedMult();
+            if (audio && audio.src && !audio.paused && !audio.ended) {
+              audio.playbackRate = speedMult;
+              simTime = audio.currentTime;
+            } else {
+              simTime += ((now - lastWall) / 1000.0) * speedMult;
+            }
+            lastWall = now;
+
+            let nextIdx = curIdx;
+            while (nextIdx < ts.length - 1 && ts[nextIdx + 1] <= simTime) nextIdx++;
+            if (nextIdx !== curIdx || lastRenderedIdx === -1) {
+              curIdx = nextIdx;
+              renderFrame(curIdx);
+            }
+            if (curIdx >= ts.length - 1) {
+              isPlaying = false;
+              syncPlayLabel();
+              if (audio && audio.src) {
+                syncingAudio = true;
+                audio.pause();
+                setTimeout(() => { syncingAudio = false; }, 50);
+              }
+            }
+          } else {
+            lastWall = now;
+          }
+          if (povView) povView.render();
+          if (ctrlView) ctrlView.render();
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
