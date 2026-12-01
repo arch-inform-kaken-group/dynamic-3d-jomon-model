@@ -10,6 +10,16 @@ from config import KinematicsConfig
 from dashboard.waveform_editor import render_draggable_waveform_editor, render_static_audio_player
 
 
+def _seek_to_time(df: pd.DataFrame, target_sec: float) -> int:
+    if df is None or len(df) == 0 or "timestamp" not in df.columns:
+        return 0
+    ts = pd.to_numeric(df["timestamp"], errors="coerce")
+    diffs = (ts - float(target_sec)).abs().dropna()
+    if diffs.empty:
+        return 0
+    return int(diffs.idxmin())
+
+
 def _normalize_utterance(utt: dict, idx: int, orig_utt: dict | None = None) -> dict:
     base = dict(orig_utt) if isinstance(orig_utt, dict) else {}
     text_val = str(utt.get("text", "")).strip()
@@ -85,9 +95,15 @@ def _save_transcript_file(
         shutil.copy2(transcript_path, transcript_path.with_suffix(".json.bak"))
 
     orig_utts = transcript_data.get("utterances", []) if isinstance(transcript_data, dict) else []
-    normalized_utts = [
-        _normalize_utterance(u, idx=i, orig_utt=orig_utts[i] if i < len(orig_utts) else None)
+    paired = [
+        (u, orig_utts[i] if i < len(orig_utts) else None)
         for i, u in enumerate(utterances)
+    ]
+    paired.sort(key=lambda pair: (float(pair[0].get("start", 0.0)), float(pair[0].get("end", 0.0))))
+
+    normalized_utts = [
+        _normalize_utterance(u, idx=i, orig_utt=orig_u)
+        for i, (u, orig_u) in enumerate(paired)
     ]
 
     payload = _normalize_transcript_payload(transcript_data, session_key, sel_row, audio_str)
@@ -137,7 +153,7 @@ def render_transcript_panel(
             if st.button("◀ Utt", use_container_width=True):
                 u_idx = max(0, u_idx - 1)
                 st.session_state["utt_idx"] = u_idx
-                st.session_state["cur_idx"] = int((df["timestamp"] - float(utterances[u_idx]["start"])).abs().idxmin())
+                st.session_state["cur_idx"] = _seek_to_time(df, float(utterances[u_idx]["start"]))
                 st.rerun()
         with u_sel:
             utt_labels = [
@@ -150,13 +166,13 @@ def render_transcript_panel(
             if new_u_idx != u_idx:
                 u_idx = new_u_idx
                 st.session_state["utt_idx"] = u_idx
-                st.session_state["cur_idx"] = int((df["timestamp"] - float(utterances[u_idx]["start"])).abs().idxmin())
+                st.session_state["cur_idx"] = _seek_to_time(df, float(utterances[u_idx]["start"]))
                 st.rerun()
         with u_next:
             if st.button("Utt ▶", use_container_width=True):
                 u_idx = min(len(utterances) - 1, u_idx + 1)
                 st.session_state["utt_idx"] = u_idx
-                st.session_state["cur_idx"] = int((df["timestamp"] - float(utterances[u_idx]["start"])).abs().idxmin())
+                st.session_state["cur_idx"] = _seek_to_time(df, float(utterances[u_idx]["start"]))
                 st.rerun()
 
     if editor_mode:
@@ -167,6 +183,10 @@ def render_transcript_panel(
             max_duration_sec=max(max_t, 60.0),
             current_t=current_t,
             session_key=selected_key,
+            full_span_mode=False,
+            show_play_controls=True,
+            state_prefix="wf_sel",
+            show_metrics=True,
         )
 
         if utterances:
@@ -191,9 +211,10 @@ def render_transcript_panel(
                     updated_u["refined_by"] = updated_u.get("refined_by") or "manual_dashboard"
                 utterances[u_idx] = _normalize_utterance(updated_u, idx=u_idx, orig_utt=cur_u)
                 st.session_state["transcript_data"]["utterances"] = utterances
-                st.session_state["wf_sync_token"] = ""
+                st.session_state["wf_sel_sync_token"] = ""
+                st.session_state["wf_full_sync_token"] = ""
                 st.session_state["utt_editor_ver"] = int(st.session_state.get("utt_editor_ver", 0)) + 1
-                st.session_state["cur_idx"] = int((df["timestamp"] - s_out).abs().idxmin())
+                st.session_state["cur_idx"] = _seek_to_time(df, s_out)
                 st.rerun()
 
             if act_c2.button("✓ Verify, Apply & Next Utterance", key=f"btn_verify_wf_{selected_key}_{u_idx}", type="primary", use_container_width=True):
@@ -218,10 +239,11 @@ def render_transcript_panel(
                 )
                 next_u = min(len(utterances) - 1, u_idx + 1)
                 st.session_state["utt_idx"] = next_u
-                st.session_state["wf_sync_token"] = ""
+                st.session_state["wf_sel_sync_token"] = ""
+                st.session_state["wf_full_sync_token"] = ""
                 st.session_state["utt_editor_ver"] = int(st.session_state.get("utt_editor_ver", 0)) + 1
                 st.session_state.pop(f"wf_utt_text_{selected_key}_{next_u}", None)
-                st.session_state["cur_idx"] = int((df["timestamp"] - float(utterances[next_u]["start"])).abs().idxmin())
+                st.session_state["cur_idx"] = _seek_to_time(df, float(utterances[next_u]["start"]))
                 st.rerun()
 
     editor_rows = [
@@ -249,7 +271,7 @@ def render_transcript_panel(
             utt_df,
             num_rows="dynamic",
             use_container_width=True,
-            height=340,
+            height=290,
             key=f"utt_editor_{selected_key}_{editor_ver}",
             column_config={
                 "id": st.column_config.NumberColumn("ID", disabled=True, width="small"),
@@ -264,9 +286,124 @@ def render_transcript_panel(
             },
         )
 
-        if st.button("Save Transcript Changes", type="primary"):
+        st.markdown("---")
+        st.markdown("**Full 60s Timeline Window & Add / Delete Utterance**")
+        full_span_sec = max(float(max_t), 60.0)
+        default_new_start = (
+            round(float(utterances[u_idx]["end"]), 3)
+            if utterances and float(utterances[u_idx]["end"]) < full_span_sec - 0.5
+            else round(min(float(current_t), max(0.0, full_span_sec - 2.0)), 3)
+        )
+        default_new_end = round(min(full_span_sec, default_new_start + 2.0), 3)
+        if default_new_end <= default_new_start:
+            default_new_end = round(min(full_span_sec, default_new_start + 1.0), 3)
+
+        new_nonce_key = f"new_utt_nonce_{selected_key}"
+        new_nonce = int(st.session_state.get(new_nonce_key, 0))
+
+        add_s, add_e, add_dur = render_draggable_waveform_editor(
+            audio_path=audio_str,
+            utterances=utterances,
+            selected_utt_idx=u_idx,
+            max_duration_sec=full_span_sec,
+            current_t=current_t,
+            session_key=selected_key,
+            full_span_mode=True,
+            show_play_controls=True,
+            state_prefix="wf_full",
+            init_start_override=default_new_start,
+            init_end_override=default_new_end,
+            sync_nonce=new_nonce,
+            show_metrics=False,
+        )
+
+        m_ns, m_ne, m_nd = st.columns(3)
+        m_ns.metric("New Utterance Start", f"{add_s:.2f}s")
+        m_ne.metric("New Utterance End", f"{add_e:.2f}s")
+        m_nd.metric("New Duration", f"{add_dur:.2f}s")
+
+        new_utt_text = st.text_input(
+            "New Utterance Text (JA, optional before adding)",
+            value="",
+            key=f"new_utt_text_{selected_key}_{new_nonce}",
+            placeholder="追加する発話テキストを入力...",
+        )
+
+        bot_add_col, bot_del_col, bot_save_col = st.columns([1.3, 1.2, 1.3])
+
+        if bot_add_col.button("+ Add Utterance", key=f"btn_add_utt_bottom_{selected_key}", use_container_width=True):
+            s_new = round(max(0.0, min(full_span_sec, float(add_s))), 3)
+            e_new = round(max(s_new, min(full_span_sec, float(add_e))), 3)
+            if e_new <= s_new:
+                e_new = round(min(full_span_sec, s_new + 1.0), 3)
+            new_utt = _normalize_utterance(
+                {
+                    "id": len(utterances),
+                    "start": s_new,
+                    "end": e_new,
+                    "text": str(new_utt_text).strip(),
+                    "triage_status": "manual_added",
+                    "verified": False,
+                },
+                idx=len(utterances),
+            )
+            utterances.append(new_utt)
+            utterances.sort(key=lambda item: (float(item.get("start", 0.0)), float(item.get("end", 0.0))))
+            inserted_idx = next(
+                (i for i, item in enumerate(utterances) if float(item["start"]) == s_new and float(item["end"]) == e_new),
+                len(utterances) - 1,
+            )
+            st.session_state["transcript_data"] = _save_transcript_file(
+                transcript_path,
+                cfg.processed_transcript_dir,
+                st.session_state["transcript_data"],
+                utterances,
+                sel_row=sel_row,
+                session_key=selected_key,
+                audio_str=audio_str,
+            )
+            st.session_state["utt_idx"] = inserted_idx
+            st.session_state[new_nonce_key] = new_nonce + 1
+            st.session_state["wf_sel_sync_token"] = ""
+            st.session_state["wf_full_sync_token"] = ""
+            st.session_state["utt_editor_ver"] = int(st.session_state.get("utt_editor_ver", 0)) + 1
+            for k in list(st.session_state.keys()):
+                if str(k).startswith(f"wf_utt_text_{selected_key}_"):
+                    st.session_state.pop(k, None)
+            st.toast(f"Added utterance #{inserted_idx + 1} [{s_new:.2f}s–{e_new:.2f}s]")
+            st.rerun()
+
+        if bot_del_col.button(
+            "🗑 Delete Selected",
+            key=f"btn_del_utt_bottom_{selected_key}_{u_idx}",
+            disabled=len(utterances) == 0,
+            use_container_width=True,
+        ):
+            removed = utterances.pop(u_idx)
+            st.session_state["transcript_data"] = _save_transcript_file(
+                transcript_path,
+                cfg.processed_transcript_dir,
+                st.session_state["transcript_data"],
+                utterances,
+                sel_row=sel_row,
+                session_key=selected_key,
+                audio_str=audio_str,
+            )
+            st.session_state["utt_idx"] = max(0, min(u_idx, len(utterances) - 1))
+            st.session_state[new_nonce_key] = new_nonce + 1
+            st.session_state["wf_sel_sync_token"] = ""
+            st.session_state["wf_full_sync_token"] = ""
+            st.session_state["utt_editor_ver"] = int(st.session_state.get("utt_editor_ver", 0)) + 1
+            for k in list(st.session_state.keys()):
+                if str(k).startswith(f"wf_utt_text_{selected_key}_"):
+                    st.session_state.pop(k, None)
+            st.toast(f"Deleted utterance [{float(removed.get('start', 0.0)):.2f}s–{float(removed.get('end', 0.0)):.2f}s]")
+            st.rerun()
+
+        if bot_save_col.button("Save Transcript Changes", type="primary", use_container_width=True):
+            clean_df = edited_df.reset_index(drop=True)
             updated_utts = []
-            for idx, row in edited_df.iterrows():
+            for idx, row in clean_df.iterrows():
                 orig_utt = utterances[idx] if idx < len(utterances) else None
                 row_dict = row.to_dict()
                 if orig_utt is not None and str(row_dict.get("text", "")).strip() != str(orig_utt.get("text", "")).strip():
@@ -282,7 +419,10 @@ def render_transcript_panel(
                 session_key=selected_key,
                 audio_str=audio_str,
             )
-            st.session_state["wf_sync_token"] = ""
+            st.session_state["utt_idx"] = max(0, min(u_idx, len(updated_utts) - 1))
+            st.session_state[new_nonce_key] = new_nonce + 1
+            st.session_state["wf_sel_sync_token"] = ""
+            st.session_state["wf_full_sync_token"] = ""
             st.session_state["utt_editor_ver"] = int(st.session_state.get("utt_editor_ver", 0)) + 1
             st.toast(f"Saved {len(updated_utts)} utterances to {transcript_path.name}")
             st.rerun()

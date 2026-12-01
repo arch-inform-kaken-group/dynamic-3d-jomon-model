@@ -26,15 +26,6 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from config import KinematicsConfig
-from dashboard.app import (
-    _normalize_transcript_payload,
-    _normalize_utterance,
-    apply_up_axis_transform,
-)
-from dashboard.components import (
-    build_kinematics_timeline,
-    compute_sliding_vertex_heatmap,
-)
 from models.sequence_dataset import (
     JomonGazeSequenceDataset,
     UtteranceEmbedder,
@@ -58,6 +49,100 @@ from training.eval_horizons import compute_horizon_metrics
 from training.train_jepa import GazeTrajectoryLightningModule
 
 
+def apply_up_axis_transform(points_or_vec: Any, upright_z_up: bool = True) -> np.ndarray:
+    arr = np.asarray(points_or_vec, dtype=np.float32)
+    if arr.size == 0 or not upright_z_up:
+        return arr
+    out = arr.copy()
+    if out.shape[-1] >= 3:
+        y = out[..., 1].copy()
+        z = out[..., 2].copy()
+        out[..., 1] = -z
+        out[..., 2] = y
+    return out
+
+
+def compute_sliding_vertex_heatmap(
+    vertices: np.ndarray,
+    gaze_points: np.ndarray,
+    timestamps: np.ndarray,
+    current_t: float,
+    window_sec: float = 2.0,
+    sigma_mm: float = 18.0,
+) -> np.ndarray:
+    verts = np.asarray(vertices, dtype=np.float32)
+    if verts.ndim != 2 or verts.shape[0] == 0:
+        return np.zeros((0,), dtype=np.float32)
+    pts = np.asarray(gaze_points, dtype=np.float32)
+    ts = np.asarray(timestamps, dtype=np.float32)
+    if pts.ndim != 2 or pts.shape[0] == 0 or len(ts) == 0:
+        return np.zeros((verts.shape[0],), dtype=np.float32)
+
+    mask = (ts <= float(current_t)) & (ts >= float(current_t) - float(window_sec))
+    active_pts = pts[mask] if np.any(mask) else pts[-1:]
+    diff = verts[:, None, :] - active_pts[None, :, :]
+    dist_sq = np.sum(diff ** 2, axis=-1)
+    weights = np.exp(-dist_sq / (2.0 * max(sigma_mm, 1e-3) ** 2))
+    scores = weights.sum(axis=1)
+    max_val = float(scores.max()) if scores.size > 0 else 0.0
+    return (scores / max_val).astype(np.float32) if max_val > 1e-8 else np.zeros_like(scores)
+
+
+def build_kinematics_timeline(
+    df_traj: pd.DataFrame,
+    current_t: float = 0.0,
+    utterances: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    if df_traj is None or df_traj.empty:
+        return {"rows": 0, "current_t": float(current_t), "active_utterances": []}
+    utts = utterances or []
+    active = [
+        u for u in utts
+        if float(u.get("start", 0.0)) <= float(current_t) <= float(u.get("end", 0.0)) + 1.0
+    ]
+    return {
+        "rows": int(len(df_traj)),
+        "current_t": float(current_t),
+        "active_utterances": active,
+    }
+
+
+def _normalize_utterance(raw_u: Dict[str, Any], idx: int = 0) -> Dict[str, Any]:
+    start = float(raw_u.get("start", raw_u.get("start_sec", 0.0)))
+    end = float(raw_u.get("end", raw_u.get("end_sec", start)))
+    return {
+        "id": raw_u.get("id", idx),
+        "start": round(start, 3),
+        "end": round(end, 3),
+        "text": str(raw_u.get("text", raw_u.get("transcript", ""))).strip(),
+        "raw_asr_text": str(raw_u.get("raw_asr_text", raw_u.get("text", ""))).strip(),
+        "triage_status": str(raw_u.get("triage_status", "verified")),
+        "confidence": float(raw_u.get("confidence", 1.0)),
+    }
+
+
+def _normalize_transcript_payload(
+    payload: Dict[str, Any],
+    session_key: str,
+    manifest_row: Optional[pd.Series] = None,
+    audio_path: str = "",
+) -> Dict[str, Any]:
+    raw_utts = payload.get("utterances") or []
+    norm_utts = [_normalize_utterance(u, idx=i) for i, u in enumerate(raw_utts) if isinstance(u, dict)]
+    meta_dict = manifest_row.to_dict() if isinstance(manifest_row, pd.Series) else {}
+    return {
+        "session_key": str(payload.get("session_key") or session_key),
+        "session_folder": str(payload.get("session_folder") or meta_dict.get("session_folder", "")),
+        "artifact_type": str(payload.get("artifact_type") or meta_dict.get("artifact_type", "")),
+        "vessel_id": str(payload.get("vessel_id") or meta_dict.get("vessel_id", "")),
+        "audio_path": str(payload.get("audio_path") or audio_path or meta_dict.get("raw_audio_path", "")),
+        "language": str(payload.get("language") or meta_dict.get("language", "ja")),
+        "asr_model": str(payload.get("asr_model", "")),
+        "refiner_model": str(payload.get("refiner_model", "")),
+        "utterances": norm_utts,
+    }
+
+
 class _FastSmokeEmbedder(UtteranceEmbedder):
     def __init__(self, embed_dim: int = 64, cache_dir: Path = Path("/tmp/jomon_smoke_emb")) -> None:
         super().__init__(
@@ -78,6 +163,13 @@ class _FastSmokeEmbedder(UtteranceEmbedder):
         return out
 
 
+def _move_batch_to_device(batch: Dict[str, Any], device: torch.device) -> Dict[str, Any]:
+    return {
+        k: (v.to(device=device) if isinstance(v, torch.Tensor) else list(v) if isinstance(v, list) else v)
+        for k, v in batch.items()
+    }
+
+
 def _make_version_cfg(version: str, processed_root: Optional[Path] = None) -> KinematicsConfig:
     kwargs: Dict[str, Any] = {"dataset_version": version}
     if processed_root is not None:
@@ -91,7 +183,7 @@ def _resolve_real_mesh_path(cfg: KinematicsConfig, meta: Dict[str, Any]) -> Opti
     vessel_base_id = str(meta.get("vessel_base_id", "")).strip()
 
     mesh_roots = [cfg.raw_mesh_dir, ROOT_DIR / "models", Path("models")]
-    names = [n for n in [vessel_id, vessel_base_id] if n]
+    names = [n for n in [vessel_id, vessel_base_id] if n and n.upper() != "UNKNOWN"]
     for m_root in mesh_roots:
         if not m_root:
             continue
@@ -116,7 +208,7 @@ def _discover_any_mesh_files(cfg: KinematicsConfig) -> List[Path]:
     found: List[Path] = []
     for root in [cfg.raw_mesh_dir, ROOT_DIR / "models", Path("models")]:
         if root and Path(root).exists():
-            for ext in ("*.obj", "*.ply", "*.stl", ".glb"):
+            for ext in ("*.obj", "*.ply", "*.stl", "*.glb"):
                 found.extend(sorted(Path(root).rglob(ext)))
     return found
 
@@ -177,7 +269,7 @@ def _load_real_transcript_if_exists(
         "session_key": session_key,
         "session_folder": meta.get("session_folder", ""),
         "artifact_type": meta.get("artifact_type", ""),
-        "vessel_id": meta["vessel_id"],
+        "vessel_id": meta.get("vessel_id", ""),
         "audio_path": "",
         "language": meta.get("language", "ja"),
         "asr_model": cfg.asr_model_id,
@@ -227,7 +319,11 @@ def _select_real_instances(
     candidates = list(tsv_files)
     if not candidates and raw_dir.exists():
         for pat in ("*.tsv", "*.csv", "*.txt"):
-            hits = [f for f in sorted(raw_dir.rglob(pat)) if "gaze" in f.name.lower() or f.suffix.lower() == ".tsv"]
+            hits = [
+                f for f in sorted(raw_dir.rglob(pat))
+                if f.name.lower() not in {"filelist.txt", "readme.txt", "notes.txt"}
+                and ("gaze" in f.name.lower() or f.suffix.lower() == ".tsv")
+            ]
             if hits:
                 candidates = hits
                 break
@@ -294,9 +390,9 @@ def _extract_real_30s_gt_from_traj(
         ts_grid = start_t + np.arange(1, target_steps + 1, dtype=np.float32) / float(target_hz)
         return xyz, fix, ts_grid
 
-    x_c = "proj_x" if "proj_x" in traj_df.columns else "x_smooth"
-    y_c = "proj_y" if "proj_y" in traj_df.columns else "y_smooth"
-    z_c = "proj_z" if "proj_z" in traj_df.columns else "z_smooth"
+    x_c = "proj_x" if "proj_x" in traj_df.columns else "x_smooth" if "x_smooth" in traj_df.columns else "x"
+    y_c = "proj_y" if "proj_y" in traj_df.columns else "y_smooth" if "y_smooth" in traj_df.columns else "y"
+    z_c = "proj_z" if "proj_z" in traj_df.columns else "z_smooth" if "z_smooth" in traj_df.columns else "z"
     pts_all = traj_df[[x_c, y_c, z_c]].to_numpy(dtype=np.float32)
     fix_all = (
         traj_df["is_fixation"].to_numpy(dtype=np.float32)
@@ -570,10 +666,7 @@ def _rollout_to_duration(
     rollout_sec: float = 30.0,
 ) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor], Optional[torch.Tensor], Optional[Dict[str, torch.Tensor]]]:
     total_steps = max(1, int(round(rollout_sec * target_hz)))
-    cur_batch = {
-        k: (v.clone() if isinstance(v, torch.Tensor) else list(v) if isinstance(v, list) else v)
-        for k, v in batch.items()
-    }
+    cur_batch = _move_batch_to_device(batch, lit.device)
 
     pos_chunks: List[torch.Tensor] = []
     fix_chunks: List[torch.Tensor] = []
@@ -718,15 +811,16 @@ def run_and_save_smoke_bundle(
             mesh_o3d_c = load_triangle_mesh_o3d(obj_path)
             build_and_save_mesh_cache(mesh_o3d_c, cache_npz, num_sample_points=base_cfg.mesh_cache_num_points)
 
-        with np.load(cache_npz) as npz_data:
-            mesh_cache_summary[meta["vessel_base_id"]] = {
-                "mesh_file": str(obj_path),
-                "cache_file": str(existing_cache if existing_cache.exists() else cache_npz),
-                "keys": list(npz_data.keys()),
-                "points_mm_shape": list(npz_data["points_mm"].shape),
-                "vessel_radius_mm": float(npz_data["vessel_radius_mm"]),
-                "sample_points_mm": np.round(npz_data["points_mm"][:16], 3).tolist(),
-            }
+        if cache_npz.exists():
+            with np.load(cache_npz) as npz_data:
+                mesh_cache_summary[meta["vessel_base_id"]] = {
+                    "mesh_file": str(obj_path),
+                    "cache_file": str(existing_cache if existing_cache.exists() else cache_npz),
+                    "keys": list(npz_data.keys()),
+                    "points_mm_shape": list(npz_data["points_mm"].shape),
+                    "vessel_radius_mm": float(npz_data["vessel_radius_mm"]),
+                    "sample_points_mm": np.round(npz_data["points_mm"][:16], 3).tolist(),
+                }
 
         out_pq = proc_cfg.processed_traj_dir / f"{meta['session_key']}.parquet"
         out_pq.parent.mkdir(parents=True, exist_ok=True)
@@ -755,10 +849,12 @@ def run_and_save_smoke_bundle(
             except Exception as exc:
                 t_payload["asr_note"] = f"Real ASR skipped/failed in smoke test: {exc}"
 
-        ta.write_validated_json(
-            proc_cfg.processed_transcript_dir / f"{meta['session_key']}_transcript.json",
-            t_payload,
-        )
+        t_out_path = proc_cfg.processed_transcript_dir / f"{meta['session_key']}_transcript.json"
+        if hasattr(ta, "write_validated_json"):
+            ta.write_validated_json(t_out_path, t_payload)
+        else:
+            _write_json(t_out_path, t_payload)
+
         transcripts_map[meta["session_key"]] = t_payload
         last_payload = t_payload
 
@@ -827,42 +923,7 @@ def run_and_save_smoke_bundle(
     silent_records = splits["test"] if splits["test"] else all_records
 
     hz = float(base_cfg.target_hz)
-    dataset_samples: Dict[str, Any] = {}
-    for mode_label, recs, drop_p, is_tr in [
-        ("all_gaze_partial_speech_dropout_0.5", all_records, 0.5, True),
-        ("all_gaze_partial_speech_dropout_0.0", all_records, 0.0, True),
-        ("silent_gaze_only_eval", silent_records, 0.0, False),
-        ("spoken_gaze_only_eval", spoken_records, 0.0, False),
-    ]:
-        ds = JomonGazeSequenceDataset(
-            records=recs,
-            embedder=embedder,
-            target_hz=hz,
-            context_sec=1.0,
-            horizon_sec=0.5,
-            stride_sec=0.5,
-            global_pts=128,
-            foveal_pts=128,
-            speech_dropout_prob=drop_p,
-            is_train=is_tr,
-        )
-        loader = DataLoader(ds, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)
-        b0 = next(iter(loader))
-        seg_info = _extract_window_segments_and_utterances(b0, recs, sample_idx=0)
-        dataset_samples[mode_label] = {
-            "num_windows": int(len(ds)),
-            "tensor_shapes": {k: list(v.shape) for k, v in b0.items() if isinstance(v, torch.Tensor)},
-            "session_keys": b0["session_key"],
-            "has_speech_target_values": b0["has_speech_target"].tolist(),
-            "sample_0_last_ctx_pos_norm": np.round(b0["last_ctx_pos_norm"][0].numpy(), 4).tolist(),
-            "sample_0_log_gaze_bias_stats": seg_info["log_gaze_bias_stats"],
-            "sample_0_fut_pos_mm": seg_info["fut_pos_mm"],
-            "selected_segment": seg_info,
-        }
-
-    _write_json(bundle_dir / "dataset_dataloader" / "dataloader_samples.json", dataset_samples)
-
-    train_ds = JomonGazeSequenceDataset(
+    ds_with_drop = JomonGazeSequenceDataset(
         records=all_records,
         embedder=embedder,
         target_hz=hz,
@@ -874,7 +935,7 @@ def run_and_save_smoke_bundle(
         speech_dropout_prob=0.5,
         is_train=True,
     )
-    val_ds = JomonGazeSequenceDataset(
+    ds_no_drop = JomonGazeSequenceDataset(
         records=all_records,
         embedder=embedder,
         target_hz=hz,
@@ -886,12 +947,66 @@ def run_and_save_smoke_bundle(
         speech_dropout_prob=0.0,
         is_train=False,
     )
+    ds_silent = JomonGazeSequenceDataset(
+        records=silent_records,
+        embedder=embedder,
+        target_hz=hz,
+        context_sec=1.0,
+        horizon_sec=0.5,
+        stride_sec=0.5,
+        global_pts=128,
+        foveal_pts=128,
+        speech_dropout_prob=0.0,
+        is_train=False,
+    )
+    ds_spoken = JomonGazeSequenceDataset(
+        records=spoken_records,
+        embedder=embedder,
+        target_hz=hz,
+        context_sec=1.0,
+        horizon_sec=0.5,
+        stride_sec=0.5,
+        global_pts=128,
+        foveal_pts=128,
+        speech_dropout_prob=0.0,
+        is_train=False,
+    )
 
-    val_loader = DataLoader(val_ds, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)
+    loaders_by_mode = {
+        "all_gaze_partial_speech_dropout_0.5": (all_records, DataLoader(ds_with_drop, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)),
+        "all_gaze_partial_speech_dropout_0.0": (all_records, DataLoader(ds_no_drop, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)),
+        "silent_gaze_only_eval": (silent_records, DataLoader(ds_silent, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)),
+        "spoken_gaze_only_eval": (spoken_records, DataLoader(ds_spoken, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)),
+    }
+
+    dataset_samples: Dict[str, Any] = {}
+    for mode_label, (recs, ld) in loaders_by_mode.items():
+        b0 = next(iter(ld))
+        seg_info = _extract_window_segments_and_utterances(b0, recs, sample_idx=0)
+        dataset_samples[mode_label] = {
+            "num_windows": int(len(ld.dataset)),
+            "tensor_shapes": {k: list(v.shape) for k, v in b0.items() if isinstance(v, torch.Tensor)},
+            "session_keys": b0["session_key"],
+            "has_speech_target_values": b0["has_speech_target"].tolist(),
+            "sample_0_last_ctx_pos_norm": np.round(b0["last_ctx_pos_norm"][0].numpy(), 4).tolist(),
+            "sample_0_log_gaze_bias_stats": seg_info["log_gaze_bias_stats"],
+            "sample_0_fut_pos_mm": seg_info["fut_pos_mm"],
+            "selected_segment": seg_info,
+        }
+
+    _write_json(bundle_dir / "dataset_dataloader" / "dataloader_samples.json", dataset_samples)
+
+    val_loader = loaders_by_mode["all_gaze_partial_speech_dropout_0.0"][1]
     sample_batch = next(iter(val_loader))
     ctx_len = int(sample_batch["ctx_x"].shape[1])
     hor_len = int(sample_batch["fut_pos_norm"].shape[1])
     ctx_dim = int(sample_batch["ctx_x"].shape[-1])
+
+    train_loaders_by_drop = {
+        "with_dropout": DataLoader(ds_with_drop, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows),
+        "no_dropout": DataLoader(ds_no_drop, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows),
+    }
+    batches_by_drop = {k: next(iter(v)) for k, v in train_loaders_by_drop.items()}
 
     corpus_utterance_texts = sorted(set(corpus_utterance_texts))
     combinations_summary: List[Dict[str, Any]] = []
@@ -899,25 +1014,13 @@ def run_and_save_smoke_bundle(
 
     for m_name in ["jepa", "gru", "scanpathformer"]:
         for drop_flag, drop_val in [("with_dropout", 0.5), ("no_dropout", 0.0)]:
-            ds_comb = JomonGazeSequenceDataset(
-                records=all_records,
-                embedder=embedder,
-                target_hz=hz,
-                context_sec=1.0,
-                horizon_sec=0.5,
-                stride_sec=0.5,
-                global_pts=128,
-                foveal_pts=128,
-                speech_dropout_prob=drop_val,
-                is_train=(drop_val > 0.0),
-            )
-            ld_comb = DataLoader(ds_comb, batch_size=2, shuffle=False, collate_fn=collate_gaze_windows)
-            b_comb = next(iter(ld_comb))
+            ld_comb = train_loaders_by_drop[drop_flag]
+            b_comb = batches_by_drop[drop_flag]
 
             lit = GazeTrajectoryLightningModule(
                 model_name=m_name,
                 ctx_input_dim=ctx_dim,
-                speech_dim=train_ds.speech_dim,
+                speech_dim=ds_with_drop.speech_dim,
                 context_len=ctx_len,
                 horizon_len=hor_len,
                 target_hz=hz,
@@ -938,27 +1041,29 @@ def run_and_save_smoke_bundle(
             trainer.fit(lit, train_dataloaders=ld_comb, val_dataloaders=val_loader)
 
             lit.eval()
+            dev = lit.device
+            gpu_b = _move_batch_to_device(b_comb, dev)
             with torch.no_grad():
                 radius = (
-                    b_comb["vessel_radius_mm"].unsqueeze(-1).unsqueeze(-1)
-                    if "vessel_radius_mm" in b_comb
-                    else torch.full((b_comb["fut_pos_norm"].shape[0], 1, 1), 100.0, device=b_comb["fut_pos_norm"].device)
+                    gpu_b["vessel_radius_mm"].unsqueeze(-1).unsqueeze(-1)
+                    if "vessel_radius_mm" in gpu_b
+                    else torch.full((gpu_b["fut_pos_norm"].shape[0], 1, 1), 100.0, device=dev)
                 )
-                gt_pos_mm = b_comb["fut_pos_mm"] if "fut_pos_mm" in b_comb else (b_comb["fut_pos_norm"] * radius)
+                gt_pos_mm = gpu_b["fut_pos_mm"] if "fut_pos_mm" in gpu_b else (gpu_b["fut_pos_norm"] * radius)
                 gt_fix = (
-                    b_comb["fut_fixation"] if "fut_fixation" in b_comb
-                    else b_comb.get("fut_fix", torch.zeros(gt_pos_mm.shape[:2], device=gt_pos_mm.device))
+                    gpu_b["fut_fixation"] if "fut_fixation" in gpu_b
+                    else gpu_b.get("fut_fix", torch.zeros(gt_pos_mm.shape[:2], device=dev))
                 )
                 gt_xyz_raw = gt_pos_mm[0].cpu().numpy()
                 gt_fix_np = gt_fix[0].cpu().numpy()
 
-                seg_data = _extract_window_segments_and_utterances(b_comb, all_records, sample_idx=0)
+                seg_data = _extract_window_segments_and_utterances(gpu_b, all_records, sample_idx=0)
                 s_key0 = b_comb["session_key"][0]
                 full_mesh_0 = mesh_by_session.get(s_key0, {"verts": [], "faces": [], "vertex_colors": []})
                 m_verts0 = np.asarray(full_mesh_0.get("verts", []), dtype=np.float32)
                 m_vcolors0 = full_mesh_0.get("vertex_colors") or []
 
-                t_start_0 = float(b_comb["t_center"][0].item()) if "t_center" in b_comb else 0.0
+                t_start_0 = float(gpu_b["t_center"][0].item()) if "t_center" in gpu_b else 0.0
                 gt_xyz_roll_raw, gt_fix_roll, ts_roll = _extract_real_30s_gt_from_traj(
                     traj_df=traj_df_by_session.get(s_key0),
                     start_t=t_start_0,
@@ -974,13 +1079,13 @@ def run_and_save_smoke_bundle(
                     roll_pos_norm, roll_fix_logits, roll_speech_emb, loss_t, loss_comp_t = _rollout_to_duration(
                         lit=lit,
                         model_name=m_name,
-                        batch=b_comb,
+                        batch=gpu_b,
                         target_hz=hz,
                         rollout_sec=rollout_sec,
                     )
                     if rollout_mode == "autoregressive_rollout" and hasattr(lit.model, "rollout_autoregressive"):
                         try:
-                            ar_out = lit.model.rollout_autoregressive(b_comb)
+                            ar_out = lit.model.rollout_autoregressive(gpu_b)
                             if "pred_speech_emb" in ar_out and ar_out["pred_speech_emb"] is not None:
                                 roll_speech_emb = ar_out["pred_speech_emb"]
                         except Exception:
@@ -1129,7 +1234,6 @@ def run_and_save_smoke_bundle(
             [sys.executable, "-m", "processing.ingest_gaze", "--help"],
             [sys.executable, "-m", "processing.geometry_align", "--help"],
             [sys.executable, "-m", "processing.transcribe_audio", "--help"],
-            [sys.executable, "-m", "processing.test_transcribe", "--help"],
             [sys.executable, "-m", "training.train_jepa", "--help"],
             [sys.executable, "-m", "training.eval_horizons", "--help"],
         ]

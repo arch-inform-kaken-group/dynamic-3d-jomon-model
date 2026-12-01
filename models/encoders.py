@@ -1,5 +1,5 @@
 import math
-from typing import Optional, Tuple
+from typing import Tuple
 
 import torch
 import torch.nn as nn
@@ -31,7 +31,6 @@ class FoveatedSurfaceEncoder(nn.Module):
             nn.LayerNorm(d_model),
             nn.GELU(),
         )
-        # Local neighborhood context aggregation via k-NN / pooled spatial summary
         self.local_proj = nn.Sequential(
             nn.Linear(d_model * 2, d_model),
             nn.LayerNorm(d_model),
@@ -57,26 +56,19 @@ class FoveatedSurfaceEncoder(nn.Module):
         cloud_feats: torch.Tensor,
         log_gaze_bias: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
-        """
-        Args:
-            cloud_feats: (B, 4096, 10) -> [x_norm, y_norm, z_norm, nx, ny, nz, r, g, b, is_foveal]
-            log_gaze_bias: (B, 4096) -> log(I_i(t_0) + eps)
+        dev = self.point_mlp[0].weight.device
+        cloud_feats = cloud_feats.to(dev)
+        log_gaze_bias = log_gaze_bias.to(dev)
 
-        Returns:
-            spatial_tokens: (B, 4096, D)
-            gaze_pooled_ctx: (B, D) gaze-weighted surface summary vector
-        """
-        h = self.point_mlp(cloud_feats)  # (B, 4096, D)
+        h = self.point_mlp(cloud_feats)
 
-        # Gaze-intensity-weighted global + foveal pooling
-        w_gaze = F.softmax(log_gaze_bias / max(self.gaze_bias_scale, 1e-3), dim=-1)  # (B, 4096)
-        gaze_ctx = torch.bmm(w_gaze.unsqueeze(1), h).squeeze(1)  # (B, D)
+        w_gaze = F.softmax(log_gaze_bias / max(self.gaze_bias_scale, 1e-3), dim=-1)
+        gaze_ctx = torch.bmm(w_gaze.unsqueeze(1), h).squeeze(1)
         mean_ctx = h.mean(dim=1)
         h = self.local_proj(
             torch.cat([h, gaze_ctx.unsqueeze(1).expand_as(h)], dim=-1)
         )
 
-        # Additive log(I_i + eps) attention bias across spatial tokens
         bias_1d = torch.clamp(log_gaze_bias * self.gaze_bias_scale, min=-12.0, max=6.0)
         attn_bias = bias_1d.unsqueeze(1).expand(h.size(0), h.size(1), h.size(1))
         attn_bias = attn_bias.repeat_interleave(self.self_attn.num_heads, dim=0)
@@ -122,13 +114,13 @@ class ContextConditioningEncoder(nn.Module):
         artifact_type_id: torch.Tensor,
         vessel_radius_mm: torch.Tensor,
     ) -> torch.Tensor:
-        """
-        Returns:
-            cond_vec: (B, D)
-        """
+        dev = self.country_emb.weight.device
+        country_id = country_id.to(device=dev, dtype=torch.long)
+        artifact_type_id = artifact_type_id.to(device=dev, dtype=torch.long)
+        vessel_radius_mm = vessel_radius_mm.to(device=dev, dtype=torch.float32)
+
         c_e = self.country_emb(country_id)
         a_e = self.artifact_emb(artifact_type_id)
-        # Log-scaled radius in mm normalized around ~150 mm typical vessel scale
         r_feat = ((torch.log(torch.clamp(vessel_radius_mm, min=1.0)) - math.log(150.0)) / 1.0).unsqueeze(-1)
         r_e = self.radius_mlp(r_feat)
         return self.out_proj(torch.cat([c_e, a_e, r_e], dim=-1))
@@ -171,12 +163,11 @@ class GazeBiasCrossAttentionBlock(nn.Module):
         surface_tokens: torch.Tensor,
         log_gaze_bias: torch.Tensor,
     ) -> torch.Tensor:
-        """
-        Args:
-            queries: (B, T_q, D)
-            surface_tokens: (B, N_pts, D)
-            log_gaze_bias: (B, N_pts)
-        """
+        dev = self.cross_attn.in_proj_weight.device
+        queries = queries.to(dev)
+        surface_tokens = surface_tokens.to(dev)
+        log_gaze_bias = log_gaze_bias.to(dev)
+
         bsz, t_q, _ = queries.shape
         n_pts = surface_tokens.size(1)
 
@@ -204,19 +195,18 @@ def snap_to_surface_cloud(
     Projects predicted normalized 3D gaze coordinates (B, H, 3) onto the vessel's
     canonical surface point cloud (B, M, 3) via differentiable soft-minimum + hard nearest fallback.
     """
-    # pred_pos_norm: (B, H, 3), mesh_points_norm: (B, M, 3)
-    diff = pred_pos_norm.unsqueeze(2) - mesh_points_norm.unsqueeze(1)  # (B, H, M, 3)
-    dist_sq = torch.sum(diff ** 2, dim=-1)  # (B, H, M)
-    weights = F.softmax(-dist_sq / max(soft_temp, 1e-4), dim=-1)  # (B, H, M)
-    soft_snapped = torch.matmul(weights, mesh_points_norm)  # (B, H, 3)
+    mesh_points_norm = mesh_points_norm.to(device=pred_pos_norm.device, dtype=pred_pos_norm.dtype)
+    diff = pred_pos_norm.unsqueeze(2) - mesh_points_norm.unsqueeze(1)
+    dist_sq = torch.sum(diff ** 2, dim=-1)
+    weights = F.softmax(-dist_sq / max(soft_temp, 1e-4), dim=-1)
+    soft_snapped = torch.matmul(weights, mesh_points_norm)
 
     with torch.no_grad():
-        nn_idx = torch.argmin(dist_sq, dim=-1)  # (B, H)
+        nn_idx = torch.argmin(dist_sq, dim=-1)
         hard_snapped = torch.gather(
             mesh_points_norm,
             dim=1,
             index=nn_idx.unsqueeze(-1).expand(-1, -1, 3),
         )
 
-    # Straight-through estimator: forward uses hard mesh snap, backward flows through soft snap
     return hard_snapped + (soft_snapped - soft_snapped.detach())

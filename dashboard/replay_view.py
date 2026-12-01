@@ -25,7 +25,38 @@ def load_json_safe(path: Path, default: Any) -> Any:
     except Exception:
         return default
 
+@st.cache_data(show_spinner=False)
+def _resolve_replay_audio(session_key: str, version: str) -> str:
+    """Wire the session's raw audio into replay playback via the processed manifest."""
+    if not session_key:
+        return ""
+    try:
+        from config import KinematicsConfig
 
+        root = Path(__file__).resolve().parent.parent / "data" / "processed"
+        versions = [version] + [v for v in ("v1", "v2", "raw") if v != version]
+        for ver in versions:
+            cfg = KinematicsConfig(dataset_version=ver, processed_root=root)
+            if not cfg.manifest_path.exists():
+                continue
+            mdf = pd.read_parquet(cfg.manifest_path)
+            row = mdf[mdf["session_key"].astype(str) == session_key]
+            if len(row) == 0:
+                continue
+            ap = str(row.iloc[0].get("raw_audio_path", "") or "")
+            if ap and Path(ap).exists() and Path(ap).stat().st_size < 60_000_000:
+                return ap
+            gp = str(row.iloc[0].get("raw_gaze_path", "") or "")
+            if gp:
+                for ext in (".wav", ".mp3", ".m4a", ".mp4"):
+                    for cand in sorted(Path(gp).parent.glob(f"*{ext}")):
+                        if cand.stat().st_size < 60_000_000:  # don't base64-embed giant videos
+                            return str(cand)
+            break
+    except Exception:
+        pass
+    return ""
+    
 def render_utterance_timeline(
     utterances: List[Dict[str, Any]],
     current_t: Optional[float] = None,
@@ -74,6 +105,33 @@ def render_utterance_timeline(
     st.plotly_chart(fig_tl, width="stretch", key=chart_key)
 
 
+# def _compute_audio_peaks(audio_path: str, max_bins: int = 400) -> List[float]:
+#     """Computes normalized [0..1] amplitude peaks for the live waveform view."""
+#     if not audio_path:
+#         return []
+#     p = Path(audio_path)
+#     if not p.exists():
+#         return []
+#     try:
+#         with wave.open(str(p), "rb") as wf:
+#             n_frames = wf.getnframes()
+#             n_ch = wf.getnchannels()
+#             sw = wf.getsampwidth()
+#             if n_frames <= 0:
+#                 return []
+#             raw = wf.readframes(n_frames)
+#             dtype = np.int16 if sw == 2 else (np.uint8 if sw == 1 else np.int32)
+#             arr = np.frombuffer(raw, dtype=dtype).astype(np.float32)
+#             if n_ch > 1:
+#                 arr = arr.reshape(-1, n_ch).mean(axis=1)
+#             peak_val = float(np.max(np.abs(arr))) if len(arr) > 0 else 1.0
+#             if peak_val > 0:
+#                 arr = arr / peak_val
+#             bins = np.array_split(np.abs(arr), min(max_bins, len(arr)))
+#             return [round(float(np.max(b)), 3) for b in bins]
+#     except Exception:
+#         return []
+
 def _compute_audio_peaks(audio_path: str, max_bins: int = 400) -> List[float]:
     """Computes normalized [0..1] amplitude peaks for the live waveform view."""
     if not audio_path:
@@ -81,6 +139,22 @@ def _compute_audio_peaks(audio_path: str, max_bins: int = 400) -> List[float]:
     p = Path(audio_path)
     if not p.exists():
         return []
+    try:
+        import soundfile as sf
+
+        data, _ = sf.read(str(p), always_2d=False)
+        arr = np.asarray(data, dtype=np.float32)
+        if arr.ndim > 1:
+            arr = arr.mean(axis=1)
+        if arr.size == 0:
+            return []
+        peak_val = float(np.max(np.abs(arr)))
+        if peak_val > 1e-8:
+            arr = arr / peak_val
+        bins = np.array_split(np.abs(arr), min(max_bins, len(arr)))
+        return [round(float(np.max(b)), 3) for b in bins if len(b) > 0]
+    except Exception:
+        pass
     try:
         with wave.open(str(p), "rb") as wf:
             n_frames = wf.getnframes()
@@ -97,7 +171,7 @@ def _compute_audio_peaks(audio_path: str, max_bins: int = 400) -> List[float]:
             if peak_val > 0:
                 arr = arr / peak_val
             bins = np.array_split(np.abs(arr), min(max_bins, len(arr)))
-            return [round(float(np.max(b)), 3) for b in bins]
+            return [round(float(np.max(b)), 3) for b in bins if len(b) > 0]
     except Exception:
         return []
 
@@ -171,10 +245,86 @@ def _find_pil_image(mesh: trimesh.Trimesh, loaded_obj: Any, mesh_path: Path) -> 
     return None
 
 
+# def extract_unrolled_textured_mesh(
+#     mesh_path: str,
+#     upright_z_up: bool = True,
+#     max_faces: int = 8000,
+# ) -> Optional[Dict[str, Any]]:
+#     """
+#     Loads a mesh and builds a non-indexed triangle-corner buffer (`unrolledPos`,
+#     `unrolledUv`) + base64 PNG texture so per-face-corner UVs (`F * 3`) or
+#     per-vertex UVs map without vertex-index scrambling.
+#     """
+#     if not mesh_path:
+#         return None
+#     p = Path(mesh_path)
+#     if not p.exists():
+#         return None
+
+#     try:
+#         loaded = trimesh.load(str(p), force="mesh")
+#         if isinstance(loaded, trimesh.Scene):
+#             geoms = [g for g in loaded.geometry.values() if isinstance(g, trimesh.Trimesh) and len(g.faces) > 0]
+#             if not geoms:
+#                 return None
+#             mesh = trimesh.util.concatenate(geoms)
+#         elif isinstance(loaded, trimesh.Trimesh):
+#             mesh = loaded
+#         else:
+#             return None
+
+#         if len(mesh.faces) == 0 or len(mesh.vertices) == 0:
+#             return None
+
+#         img = _find_pil_image(mesh, loaded, p)
+#         if img is None:
+#             return None
+
+#         uv = getattr(getattr(mesh, "visual", None), "uv", None)
+#         if uv is None or len(uv) == 0:
+#             return None
+
+#         uv_arr = np.asarray(uv, dtype=np.float32)
+#         faces = np.asarray(mesh.faces, dtype=np.int32)
+#         verts = np.asarray(mesh.vertices, dtype=np.float32)
+
+#         if len(uv_arr) == len(verts):
+#             fc_uv = uv_arr[faces]
+#         elif len(uv_arr) == len(faces) * 3:
+#             fc_uv = uv_arr.reshape(len(faces), 3, 2)
+#         else:
+#             return None
+
+#         if len(faces) > max_faces:
+#             step = max(1, len(faces) // max_faces)
+#             keep = np.arange(0, len(faces), step)
+#             faces = faces[keep]
+#             fc_uv = fc_uv[keep]
+
+#         fc_pos = verts[faces]
+#         flat_pos = fc_pos.reshape(-1, 3)
+#         if upright_z_up:
+#             flat_pos = apply_up_axis_transform(flat_pos, upright_z_up=True)
+
+#         img_rgb = img.convert("RGB")
+#         if max(img_rgb.size) > 1024:
+#             img_rgb.thumbnail((1024, 1024))
+#         buf = io.BytesIO()
+#         img_rgb.save(buf, format="PNG")
+#         b64_png = base64.b64encode(buf.getvalue()).decode("ascii")
+
+#         return {
+#             "unrolledPos": np.round(flat_pos, 2).tolist(),
+#             "unrolledUv": np.round(fc_uv.reshape(-1, 2), 4).tolist(),
+#             "texPngB64": b64_png,
+#         }
+#     except Exception:
+#         return None
+
 def extract_unrolled_textured_mesh(
     mesh_path: str,
     upright_z_up: bool = True,
-    max_faces: int = 8000,
+    max_faces: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
     """
     Loads a mesh and builds a non-indexed triangle-corner buffer (`unrolledPos`,
@@ -188,7 +338,7 @@ def extract_unrolled_textured_mesh(
         return None
 
     try:
-        loaded = trimesh.load(str(p), force="mesh")
+        loaded = trimesh.load(str(p), force="mesh", process=False)
         if isinstance(loaded, trimesh.Scene):
             geoms = [g for g in loaded.geometry.values() if isinstance(g, trimesh.Trimesh) and len(g.faces) > 0]
             if not geoms:
@@ -221,7 +371,7 @@ def extract_unrolled_textured_mesh(
         else:
             return None
 
-        if len(faces) > max_faces:
+        if max_faces is not None and max_faces > 0 and len(faces) > max_faces:
             step = max(1, len(faces) // max_faces)
             keep = np.arange(0, len(faces), step)
             faces = faces[keep]
@@ -1287,41 +1437,83 @@ def render_gaze_progressive_3d_replay(
     combo_id: str,
     utterances: List[Dict[str, Any]],
     upright_z_up: bool = True,
+    steps: Optional[List[Dict[str, Any]]] = None,
+    target_hz: float = 30.0,
+    audio_path: str = "",
+    key_salt: str = "",
 ) -> None:
     pred_raw = np.asarray(replay_3d.get("pred_pos_mm", []), dtype=np.float32)
     gt_raw = np.asarray(replay_3d.get("gt_pos_mm", []), dtype=np.float32)
     if len(pred_raw) == 0 or len(gt_raw) == 0:
         st.info("No 3D rollout coordinates found in this replay payload.")
         return
-
     n_anim = min(len(pred_raw), len(gt_raw))
-    pred_xyz = apply_up_axis_transform(pred_raw[:n_anim], upright_z_up=upright_z_up)
-    gt_xyz = apply_up_axis_transform(gt_raw[:n_anim], upright_z_up=upright_z_up)
 
-    eye_raw = replay_3d.get("eye_pos_mm") or replay_3d.get("eye_origin_mm")
+    # FIX: exporter already writes upright coords (upright_z_up=True) -> don't rotate twice.
+    already_up = bool(replay_3d.get("upright_z_up", False))
+
+    def _tf(arr: Any) -> np.ndarray:
+        a = np.asarray(arr, dtype=np.float32)
+        if already_up or not upright_z_up or a.size == 0:
+            return a
+        return apply_up_axis_transform(a, upright_z_up=True)
+
+    pred_xyz = _tf(pred_raw[:n_anim])
+    gt_xyz = _tf(gt_raw[:n_anim])
+
+    # FIX: exporter's key is eye_orig_mm (keep old keys as fallback for smoke payloads).
+    eye_raw = (
+        replay_3d.get("eye_orig_mm")
+        or replay_3d.get("eye_pos_mm")
+        or replay_3d.get("eye_origin_mm")
+    )
     if eye_raw is not None and len(eye_raw) > 0:
         eye_arr = np.asarray(eye_raw, dtype=np.float32)
         if len(eye_arr) < n_anim:
             eye_arr = np.vstack([eye_arr, np.repeat(eye_arr[-1:], n_anim - len(eye_arr), axis=0)])
-        eye_xyz = apply_up_axis_transform(eye_arr[:n_anim], upright_z_up=upright_z_up)
+        eye_xyz = _tf(eye_arr[:n_anim])
     else:
         eye_xyz = gt_xyz + np.array([0.0, -450.0, 220.0], dtype=np.float32)
 
     surf_raw = replay_3d.get("object_surface_mm")
-    surf_xyz = apply_up_axis_transform(np.asarray(surf_raw, dtype=np.float32), upright_z_up=upright_z_up) if surf_raw else None
+    surf_xyz = _tf(surf_raw) if surf_raw else None
+
     mesh_dict = replay_3d.get("full_mesh") or {}
     m_verts_raw = np.asarray(mesh_dict.get("verts", []), dtype=np.float32)
-    m_verts = apply_up_axis_transform(m_verts_raw, upright_z_up=upright_z_up) if len(m_verts_raw) > 0 else np.empty((0, 3), dtype=np.float32)
+    m_verts = _tf(m_verts_raw) if len(m_verts_raw) > 0 else np.empty((0, 3), dtype=np.float32)
     m_faces = np.asarray(mesh_dict.get("faces", []), dtype=np.int32) if len(m_verts) > 0 else np.empty((0, 3), dtype=np.int32)
     m_vcolors = mesh_dict.get("vertex_colors") or None
 
+    # FIX: uniform 30 Hz absolute timestamps from the per-step table,
+    # not the strided progressive_segments (which desynced the timeline).
+    hz = float(target_hz or 30.0)
+    steps = steps or []
     prog_segs = replay_3d.get("progressive_segments", [])
-    ts_arr = np.asarray([float(s.get("timestamp_sec", i / 30.0)) for i, s in enumerate(prog_segs[:n_anim])], dtype=np.float32)
-    if len(ts_arr) < n_anim:
-        tail = np.arange(len(ts_arr), n_anim, dtype=np.float32) / 30.0 + (float(ts_arr[-1]) if len(ts_arr) > 0 else 0.0)
-        ts_arr = np.concatenate([ts_arr, tail])
+    if len(steps) >= n_anim:
+        ts_arr = np.asarray(
+            [float(s.get("timestamp_sec", i / hz)) for i, s in enumerate(steps[:n_anim])],
+            dtype=np.float32,
+        )
+    elif len(prog_segs) >= n_anim:
+        ts_arr = np.asarray(
+            [float(s.get("timestamp_sec", i / hz)) for i, s in enumerate(prog_segs[:n_anim])],
+            dtype=np.float32,
+        )
+    else:
+        t0 = 0.0
+        if steps:
+            t0 = float(steps[0].get("timestamp_sec", 0.0)) - float(steps[0].get("t_offset_sec", 0.0))
+        ts_arr = (t0 + np.arange(n_anim, dtype=np.float32) / hz).astype(np.float32)
 
-    render_utterance_timeline(utterances=utterances, current_t=None, chart_key=f"utt_tl_prog_{combo_id}")
+    # Real HUD telemetry instead of constants.
+    gt_fix = np.asarray(replay_3d.get("gt_fix", []), dtype=np.float32)
+    fixations = (gt_fix[:n_anim] >= 0.5).astype(int) if len(gt_fix) >= n_anim else np.ones(n_anim, dtype=int)
+    speeds = np.zeros(n_anim, dtype=np.float32)
+    if n_anim > 1:
+        speeds[1:] = np.linalg.norm(np.diff(gt_xyz, axis=0), axis=1) * hz
+
+    suffix = f"{key_salt}_{combo_id}" if key_salt else combo_id
+    render_utterance_timeline(utterances=utterances, current_t=None, chart_key=f"utt_tl_prog_{suffix}")
     if utterances:
         with st.expander(f"Utterance Transcripts ({len(utterances)})", expanded=False):
             for idx, u in enumerate(utterances):
@@ -1337,13 +1529,13 @@ def render_gaze_progressive_3d_replay(
         full_pts=gt_xyz,
         eye_orig_pts=eye_xyz,
         timestamps=ts_arr,
-        speeds=np.zeros(n_anim, dtype=np.float32),
+        speeds=speeds,
         ang_vels=np.zeros(n_anim, dtype=np.float32),
-        fixations=np.ones(n_anim, dtype=int),
+        fixations=fixations,
         utterances=utterances,
-        audio_path="",
-        win_mode="Gaze Points (frames)",
-        win_sec=0.5,
+        audio_path=audio_path,
+        win_mode="Time Window (s)",
+        win_sec=1.5,
         win_pts=5,
         follow_pov=False,
         show_eye_ray=True,
@@ -1352,9 +1544,10 @@ def render_gaze_progressive_3d_replay(
         surf_pts=surf_xyz,
         auto_play=False,
         compact_visitor_hud=False,
-        player_key=f"prog_{combo_id}",
+        player_key=f"prog_{suffix}",
         uv_tex_data=replay_3d.get("unrolled_mesh"),
-        info_badge=f"Combo: {combo_id} | Steps: {n_anim}",
+        playback_speed=1.0,
+        info_badge=f"Combo: {combo_id} | Steps: {n_anim} | {hz:.0f} Hz",
     )
 
 
@@ -1364,46 +1557,121 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
         st.info(f"No replay bundles found at `{replay_root}`. Run `./scripts/run_all_train_eval_replay.sh` first.")
         return
 
-    runs = sorted([p for p in replay_root.iterdir() if p.is_dir() and (p / "manifest.json").exists()], reverse=True)
-    if not runs:
-        st.warning(f"No `manifest.json` bundles found in `{replay_root}`.")
+    candidates = []
+    for p in sorted(replay_root.iterdir(), reverse=True):
+        if not p.is_dir():
+            continue
+        has_manifest = (p / "manifest.json").exists()
+        n_replays = len(list((p / "replays").glob("*.json"))) if (p / "replays").is_dir() else 0
+        if has_manifest or n_replays > 0 or (p / "summary_table.json").exists():
+            candidates.append((p, has_manifest, n_replays))
+    if not candidates:
+        st.warning(f"No replay bundles (complete or in-progress) found in `{replay_root}`.")
         return
 
-    chosen_run = st.selectbox("Replay Bundle", [p.name for p in runs], index=0)
-    run_dir = replay_root / chosen_run
-    summary_rows = load_json_safe(run_dir / "summary_table.json", [])
-    if not summary_rows:
-        st.warning("No combination results found in `summary_table.json`.")
+    name_to_label = {
+        p.name: f"{p.name}  ·  {'✅ complete' if hm else f'⏳ in progress ({nr} replays)'}"
+        for p, hm, nr in candidates
+    }
+    names = list(name_to_label.keys())
+    if st.session_state.get("replay_bundle_choice") not in names:
+        st.session_state["replay_bundle_choice"] = names[0]
+
+    c_sel, c_ref = st.columns([4, 1])
+    with c_sel:
+        chosen_name = st.selectbox(
+            "Replay Bundle", names,
+            format_func=lambda n: name_to_label[n],
+            key="replay_bundle_choice",
+        )
+    with c_ref:
+        st.write("")
+        if st.button("🔄 Refresh", use_container_width=True, key="replay_refresh_btn"):
+            st.rerun()
+
+    run_dir, has_manifest, _ = next(c for c in candidates if c[0].name == chosen_name)
+    manifest_meta = load_json_safe(run_dir / "manifest.json", {})
+    if not has_manifest:
+        st.info("⏳ Run in progress — replays appear as each model/dropout combo finishes. Click **Refresh** to update.")
+
+    replay_files = sorted((run_dir / "replays").glob("*.json"))
+    combos = []
+    for f in replay_files:
+        parts = f.stem.split("__")
+        if len(parts) == 3:
+            combos.append((parts[0], parts[1], parts[2]))
+    if not combos:
+        st.warning("No replay JSONs written yet — the first combination is still training.")
         return
 
-    sdf = pd.DataFrame(summary_rows)
+    # Keys include the bundle + parent selections so cascading filters never reuse a
+    # stale value and never collide with the smoke-test tab's identical selectboxes.
     sel1, sel2, sel3 = st.columns(3)
+    models = sorted({c[0] for c in combos})
     with sel1:
-        chosen_model = st.selectbox("Model", sorted(sdf["model"].unique().tolist()), index=0)
+        chosen_model = st.selectbox("Model", models, index=0, key="replay_model")
+
+    drops = sorted({c[1] for c in combos if c[0] == chosen_model})
+    if st.session_state.get("replay_drop") not in drops:
+        st.session_state["replay_drop"] = drops[0]
     with sel2:
-        chosen_drop = st.selectbox("Dropout Mode", sorted(sdf["dropout_mode"].unique().tolist()), index=0)
+        chosen_drop = st.selectbox("Dropout Mode", drops, key="replay_drop")
+
+    rolls = sorted({c[2] for c in combos if c[0] == chosen_model and c[1] == chosen_drop})
+    if st.session_state.get("replay_roll") not in rolls:
+        st.session_state["replay_roll"] = rolls[0]
     with sel3:
-        chosen_roll = st.selectbox("Rollout Mode", sorted(sdf["rollout_mode"].unique().tolist()), index=0)
+        chosen_roll = st.selectbox("Rollout Mode", rolls, key="replay_roll")
 
     combo_id = f"{chosen_model}__{chosen_drop}__{chosen_roll}"
+    st.caption(f"Loaded combo: `{combo_id}`")   # <- verify the loaded file matches your selection
     detail = load_json_safe(run_dir / "replays" / f"{combo_id}.json", {})
     if not detail:
         st.warning(f"Replay JSON not found for `{combo_id}`.")
         return
 
     tab_3d, tab_bench, tab_steps = st.tabs(["3D Replay & Utterances", "Benchmark Table", "Step Telemetry"])
+
     with tab_3d:
         txt_head = detail.get("text_head", {})
-        m1, m2, m3, m4 = st.columns(4)
+        mets = detail.get("metrics", {})
+        m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Predicted Text", str(txt_head.get("predicted_text", "N/A")))
         sim = txt_head.get("cosine_similarity")
-        m2.metric("Cosine Similarity", f"{float(sim):.4f}" if sim is not None else "N/A")
-        m3.metric("Loss", str(detail.get("loss", "N/A")))
-        m4.metric("Session", str(detail.get("session_key", "N/A")))
-        render_gaze_progressive_3d_replay(replay_3d=detail.get("replay_3d", {}), combo_id=combo_id, utterances=detail.get("utterances", []))
+        m2.metric("Cosine Sim", f"{float(sim):.4f}" if sim is not None else "N/A")
+        m3.metric("FDE 0.50s (mm)", str(mets.get("fde_0.50s_mm", "N/A")))
+        m4.metric("Loss", str(detail.get("loss", "N/A")))
+        m5.metric("Best Epoch", str(detail.get("best_epoch", "N/A")))
+        st.caption(f"Session: `{detail.get('session_key', 'N/A')}` · weights: `{detail.get('weights_source', 'N/A')}`")
+
+        audio_path = _resolve_replay_audio(
+            str(detail.get("session_key", "")), str(manifest_meta.get("version", "v1"))
+        )
+        render_gaze_progressive_3d_replay(
+            replay_3d=detail.get("replay_3d", {}),
+            combo_id=combo_id,
+            utterances=detail.get("utterances", []),
+            steps=detail.get("steps", []),
+            target_hz=float(detail.get("target_hz", 30.0)),
+            audio_path=audio_path,
+            upright_z_up=True,
+            key_salt="replay",
+        )
+
     with tab_bench:
-        st.dataframe(sdf, width="stretch")
+        summary_rows = load_json_safe(run_dir / "summary_table.json", [])
+        if summary_rows:
+            st.dataframe(pd.DataFrame(summary_rows), width="stretch")
+        else:
+            st.caption("`summary_table.json` is written when the full run completes. This combo's metrics meanwhile:")
+            st.json(detail.get("metrics", {}))
+            st.write({k: detail.get(k) for k in
+                      ("best_epoch", "best_val_score", "best_val_fde_1.00s_mm",
+                       "val_monitor_metric", "val_source", "loss")})
+
     with tab_steps:
         steps = detail.get("steps", [])
         if steps:
             st.dataframe(pd.DataFrame(steps), width="stretch", height=280)
+        else:
+            st.info("No step telemetry in this replay.")

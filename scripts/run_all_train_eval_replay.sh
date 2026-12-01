@@ -1,39 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT_DIR"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${ROOT_DIR}"
 
-VERSION="${1:-v1}"
-EPOCHS="${2:-5}"
-ROLLOUT_SEC="${3:-30.0}"
-MAX_INSTANCES="${4:-0}"
-BATCH_SIZE="${5:-4}"
-RUN_TAG="${6:-$(date +%Y%m%d_%H%M%S)}"
-OUT_ROOT="${7:-$ROOT_DIR/replay_bundles}"
-BUNDLE_DIR="$OUT_ROOT/$RUN_TAG"
-
-RUNNER="python3"
-if command -v uv >/dev/null 2>&1; then
-  RUNNER="uv run python"
+if [ -f "${ROOT_DIR}/.venv/bin/activate" ]; then
+  # shellcheck disable=SC1091
+  source "${ROOT_DIR}/.venv/bin/activate"
 fi
 
-mkdir -p "$BUNDLE_DIR"
+VERSION="${1:-v1}"
+EPOCHS="${EPOCHS:-8}"
+ROLLOUT_SEC="${ROLLOUT_SEC:-30.0}"
+MAX_INSTANCES="${MAX_INSTANCES:-0}"
+BATCH_SIZE="${BATCH_SIZE:-4}"
+SLM_MODEL="${SLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
+RUN_TAG="$(date +%Y%m%d_%H%M%S)"
+BUNDLE_DIR="${ROOT_DIR}/replay_bundles/${RUN_TAG}"
 
-echo "=== [1/3] Running Full Model x Dropout x Rollout Train + Eval + Best-Weight Replay Export ==="
-$RUNNER "$ROOT_DIR/scripts/export_replay_bundle.py" \
-  --version "$VERSION" \
-  --epochs "$EPOCHS" \
-  --rollout_sec "$ROLLOUT_SEC" \
-  --max_instances "$MAX_INSTANCES" \
-  --batch_size "$BATCH_SIZE" \
-  --out_dir "$BUNDLE_DIR"
+python -m scripts.export_replay_bundle \
+  --version "${VERSION}" \
+  --epochs "${EPOCHS}" \
+  --rollout_sec "${ROLLOUT_SEC}" \
+  --max_instances "${MAX_INSTANCES}" \
+  --batch_size "${BATCH_SIZE}" \
+  --slm_model "${SLM_MODEL}" \
+  --models scanpathformer_text jepa_text \
+  --out_dir "${BUNDLE_DIR}"
 
-echo "=== [2/3] Refreshing latest bundle copy ==="
-rm -rf "$OUT_ROOT/latest"
-cp -r "$BUNDLE_DIR" "$OUT_ROOT/latest"
+for ckpt in "${BUNDLE_DIR}/checkpoints/"*_best.pt; do
+  [ -f "${ckpt}" ] || continue
+  stem="$(basename "${ckpt}" .pt)"
+  python -m training.eval_horizons \
+    --checkpoint "${ckpt}" \
+    --version "${VERSION}" \
+    --batch_size "${BATCH_SIZE}" \
+    --out_json "${BUNDLE_DIR}/eval_${stem}.json"
+done
 
-echo "=== [3/3] Done ==="
-echo "Replay bundle saved at: $BUNDLE_DIR"
-echo "Latest bundle at:       $OUT_ROOT/latest"
-echo "Launch dashboard with:  $RUNNER -m streamlit run dashboard/app.py"
+rm -rf "${ROOT_DIR}/replay_bundles/latest"
+cp -r "${BUNDLE_DIR}" "${ROOT_DIR}/replay_bundles/latest"
+echo "Replay bundle & eval reports ready: ${BUNDLE_DIR} -> ${ROOT_DIR}/replay_bundles/latest"

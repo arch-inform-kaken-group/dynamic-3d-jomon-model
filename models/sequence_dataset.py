@@ -3,6 +3,7 @@ import json
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from collections import OrderedDict
 
 import numpy as np
 import pandas as pd
@@ -357,6 +358,7 @@ class JomonGazeSequenceDataset(Dataset):
         speech_dropout_prob: float = 0.4,
         is_train: bool = True,
         seed: int = 42,
+        cloud_cache_size: int = 2048
     ) -> None:
         self.records = records
         self.target_hz = target_hz
@@ -372,6 +374,8 @@ class JomonGazeSequenceDataset(Dataset):
         self.speech_dropout_prob = speech_dropout_prob if is_train else 0.0
         self.is_train = is_train
         self.rng = np.random.default_rng(seed)
+        self.cloud_cache_size = int(cloud_cache_size)
+        self._cloud_cache: "OrderedDict[Tuple[int, int], Tuple[np.ndarray, np.ndarray]]" = OrderedDict()
 
         all_texts: List[str] = []
         for r in records:
@@ -615,11 +619,22 @@ class JomonGazeSequenceDataset(Dataset):
 
         ctx_x = np.concatenate([ctx_kin, speech_ctx, speak_mask_ctx, onset_ctx], axis=1).astype(np.float32)
 
-        cloud_feats, log_gaze_bias = self._build_foveated_cloud(
-            mesh_entry=mesh_entry,
-            ctx_pos_mm=sess["pos_mm"][ctx_slice],
-            ctx_ts=sess["timestamp"][ctx_slice],
-        )
+        cache_key = (sess_idx, start_f)
+        use_cache = (not self.is_train) and self.cloud_cache_size > 0
+        if use_cache and cache_key in self._cloud_cache:
+            cloud_feats, log_gaze_bias = self._cloud_cache[cache_key]
+            self._cloud_cache.move_to_end(cache_key)
+        else:
+            cloud_feats, log_gaze_bias = self._build_foveated_cloud(
+                mesh_entry=mesh_entry,
+                ctx_pos_mm=sess["pos_mm"][ctx_slice],
+                ctx_ts=sess["timestamp"][ctx_slice],
+            )
+            if use_cache:
+                self._cloud_cache[cache_key] = (cloud_feats, log_gaze_bias)
+                self._cloud_cache.move_to_end(cache_key)
+                while len(self._cloud_cache) > self.cloud_cache_size:
+                    self._cloud_cache.popitem(last=False)
 
         # Auxiliary speech target (valid only when unmasked speech occurs in context or horizon)
         fut_has_speech = float(np.max(sess["speaking_mask"][fut_slice]) > 0.5) and (not drop_speech)

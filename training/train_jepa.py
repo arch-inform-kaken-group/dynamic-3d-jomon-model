@@ -10,6 +10,7 @@ from torch.utils.data import DataLoader
 
 from config import KinematicsConfig
 from models.baselines import GRUSeq2SeqBaseline, ScanpathFormer3DBaseline
+from models.scanpathformer_text import ScanpathFormer3DWithText, compute_scanpathformer_text_losses
 from models.sequence_dataset import (
     JomonGazeSequenceDataset,
     UtteranceEmbedder,
@@ -17,7 +18,7 @@ from models.sequence_dataset import (
     collate_gaze_windows,
 )
 from models.trajectory_jepa import SurfaceGroundedTrajectoryJEPA, compute_trajectory_losses
-from training.eval_horizons import compute_horizon_metrics
+from models.trajectory_jepa_text import SurfaceGroundedTrajectoryJEPAWithText, compute_jepa_text_losses
 from utils.crash_logger import setup_crash_logger
 
 
@@ -25,14 +26,40 @@ def build_model_from_name(
     model_name: str,
     ctx_input_dim: int,
     speech_dim: int,
-    context_len: int = 60,
-    horizon_len: int = 30,
-    d_model: int = 256,
-    n_heads: int = 8,
+    context_len: int = 30,
+    horizon_len: int = 15,
+    d_model: int = 64,
+    n_heads: int = 4,
     dropout: float = 0.1,
     ema_decay: float = 0.996,
+    slm_model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
+    slm_use_lora: bool = True,
 ):
     name = model_name.lower()
+    if name in ("jepa_text", "trajectory_jepa_text"):
+        return SurfaceGroundedTrajectoryJEPAWithText(
+            ctx_input_dim=ctx_input_dim,
+            kin_dim=27,
+            speech_dim=speech_dim,
+            horizon_len=horizon_len,
+            d_model=d_model,
+            n_heads=n_heads,
+            dropout=dropout,
+            ema_decay=ema_decay,
+            slm_model_name=slm_model_name,
+            slm_use_lora=slm_use_lora,
+        )
+    if name in ("scanpathformer_text", "3d_scanpathformer_text"):
+        return ScanpathFormer3DWithText(
+            input_dim=ctx_input_dim,
+            context_len=context_len,
+            horizon_len=horizon_len,
+            d_model=d_model,
+            n_heads=n_heads,
+            dropout=dropout,
+            slm_model_name=slm_model_name,
+            slm_use_lora=slm_use_lora,
+        )
     if name in ("jepa", "trajectory_jepa"):
         return SurfaceGroundedTrajectoryJEPA(
             ctx_input_dim=ctx_input_dim,
@@ -60,7 +87,54 @@ def build_model_from_name(
             n_heads=n_heads,
             dropout=dropout,
         )
-    raise ValueError(f"Unknown model_name={model_name!r}. Choose from: jepa, gru, scanpathformer.")
+    raise ValueError(
+        f"Unknown model_name={model_name!r}. "
+        "Choose from: jepa, gru, scanpathformer, jepa_text, scanpathformer_text."
+    )
+
+
+def compute_model_losses(
+    model_name: str,
+    outputs: Dict[str, Any],
+    batch: Dict[str, Any],
+    pos_weight: float = 10.0,
+    dir_weight: float = 1.0,
+    fix_weight: float = 0.5,
+    jepa_weight: float = 1.0,
+    speech_weight: float = 0.2,
+    text_weight: float = 0.3,
+):
+    name = model_name.lower()
+    if name in ("jepa_text", "trajectory_jepa_text"):
+        return compute_jepa_text_losses(
+            outputs=outputs,
+            batch=batch,
+            pos_weight=pos_weight,
+            dir_weight=dir_weight,
+            fix_weight=fix_weight,
+            jepa_weight=jepa_weight,
+            speech_weight=speech_weight,
+            text_weight=text_weight,
+        )
+    if name in ("scanpathformer_text", "3d_scanpathformer_text"):
+        return compute_scanpathformer_text_losses(
+            outputs=outputs,
+            batch=batch,
+            pos_weight=pos_weight,
+            dir_weight=dir_weight,
+            fix_weight=fix_weight,
+            text_weight=text_weight,
+        )
+    return compute_trajectory_losses(
+        model_name=name,
+        outputs=outputs,
+        batch=batch,
+        pos_weight=pos_weight,
+        dir_weight=dir_weight,
+        fix_weight=fix_weight,
+        jepa_weight=jepa_weight,
+        speech_weight=speech_weight,
+    )
 
 
 class GazeTrajectoryLightningModule(pl.LightningModule):
@@ -69,13 +143,15 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
         model_name: str,
         ctx_input_dim: int,
         speech_dim: int,
-        context_len: int = 60,
-        horizon_len: int = 30,
+        context_len: int = 30,
+        horizon_len: int = 15,
         target_hz: float = 30.0,
-        d_model: int = 256,
-        n_heads: int = 8,
+        d_model: int = 64,
+        n_heads: int = 4,
         dropout: float = 0.1,
         ema_decay: float = 0.996,
+        slm_model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
+        slm_use_lora: bool = True,
         lr: float = 3e-4,
         weight_decay: float = 1e-4,
         pos_weight: float = 10.0,
@@ -83,6 +159,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
         fix_weight: float = 0.5,
         jepa_weight: float = 1.0,
         speech_weight: float = 0.2,
+        text_weight: float = 0.3,
     ) -> None:
         super().__init__()
         self.save_hyperparameters()
@@ -95,6 +172,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
         self.fix_weight = fix_weight
         self.jepa_weight = jepa_weight
         self.speech_weight = speech_weight
+        self.text_weight = text_weight
 
         self.model = build_model_from_name(
             model_name=model_name,
@@ -106,15 +184,20 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
             n_heads=n_heads,
             dropout=dropout,
             ema_decay=ema_decay,
+            slm_model_name=slm_model_name,
+            slm_use_lora=slm_use_lora,
         )
         self._val_step_outputs: list[Dict[str, torch.Tensor]] = []
 
-    def forward(self, batch: Dict[str, Any]) -> Dict[str, torch.Tensor]:
+    def forward(self, batch: Dict[str, Any]) -> Dict[str, Any]:
         return self.model(batch)
+
+    def on_validation_epoch_start(self) -> None:
+        self._val_step_outputs.clear()
 
     def training_step(self, batch: Dict[str, Any], batch_idx: int) -> torch.Tensor:
         outputs = self.model(batch)
-        loss, metrics = compute_trajectory_losses(
+        loss, metrics = compute_model_losses(
             model_name=self.model_name,
             outputs=outputs,
             batch=batch,
@@ -123,6 +206,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
             fix_weight=self.fix_weight,
             jepa_weight=self.jepa_weight,
             speech_weight=self.speech_weight,
+            text_weight=self.text_weight,
         )
         for k, v in metrics.items():
             self.log(
@@ -141,7 +225,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
 
     def validation_step(self, batch: Dict[str, Any], batch_idx: int) -> None:
         outputs = self.model(batch)
-        loss, metrics = compute_trajectory_losses(
+        _, metrics = compute_model_losses(
             model_name=self.model_name,
             outputs=outputs,
             batch=batch,
@@ -150,6 +234,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
             fix_weight=self.fix_weight,
             jepa_weight=self.jepa_weight,
             speech_weight=self.speech_weight,
+            text_weight=self.text_weight,
         )
         for k, v in metrics.items():
             self.log(
@@ -168,15 +253,16 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
         gt_fix = batch["fut_fixation"]
 
         self._val_step_outputs.append({
-            "pred_pos_mm": pred_pos_mm.detach().cpu(),
-            "gt_pos_mm": gt_pos_mm.detach().cpu(),
-            "pred_fix_prob": pred_fix_prob.detach().cpu(),
-            "gt_fix": gt_fix.detach().cpu(),
+            "pred_pos_mm": pred_pos_mm.detach().float().cpu(),
+            "gt_pos_mm": gt_pos_mm.detach().float().cpu(),
+            "pred_fix_prob": pred_fix_prob.detach().float().cpu(),
+            "gt_fix": gt_fix.detach().float().cpu(),
         })
 
     def on_validation_epoch_end(self) -> None:
         if not self._val_step_outputs:
             return
+        from training.eval_horizons import compute_horizon_metrics
         pred_pos = torch.cat([x["pred_pos_mm"] for x in self._val_step_outputs], dim=0)
         gt_pos = torch.cat([x["gt_pos_mm"] for x in self._val_step_outputs], dim=0)
         pred_fix = torch.cat([x["pred_fix_prob"] for x in self._val_step_outputs], dim=0)
@@ -191,7 +277,7 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
             target_hz=self.target_hz,
         )
         for name, val in h_metrics.items():
-            self.log(f"val/{name}", val, on_step=False, on_epoch=True, prog_bar=(name == "fde_1.00s_mm"))
+            self.log(f"val/{name}", val, on_step=False, on_epoch=True, prog_bar=(name == "fde_0.50s_mm"))
 
     def configure_optimizers(self):
         optimizer = torch.optim.AdamW(
@@ -214,24 +300,31 @@ def main() -> None:
     setup_crash_logger(run_name="train_jepa")
     cfg = KinematicsConfig()
 
-    parser = argparse.ArgumentParser(description="Train Stage 5 3D gaze trajectory models.")
+    parser = argparse.ArgumentParser(description="Train Stage 5 3D gaze & text models.")
     parser.add_argument("--version", type=str, default=cfg.dataset_version, choices=["raw", "v1", "v2"])
-    parser.add_argument("--model", type=str, default="jepa", choices=["jepa", "gru", "scanpathformer"])
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="jepa_text",
+        choices=["jepa", "gru", "scanpathformer", "jepa_text", "scanpathformer_text"],
+    )
     parser.add_argument("--embedder_model", type=str, default="intfloat/multilingual-e5-large")
-    parser.add_argument("--context_sec", type=float, default=2.0)
-    parser.add_argument("--horizon_sec", type=float, default=1.0)
+    parser.add_argument("--slm_model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct")
+    parser.add_argument("--no_lora", action="store_true")
+    parser.add_argument("--context_sec", type=float, default=1.0)
+    parser.add_argument("--horizon_sec", type=float, default=0.5)
     parser.add_argument("--stride_sec", type=float, default=0.5)
-    parser.add_argument("--speech_dropout", type=float, default=0.4)
+    parser.add_argument("--speech_dropout", type=float, default=0.5)
     parser.add_argument("--val_spoken_ratio", type=float, default=0.15)
-    parser.add_argument("--d_model", type=int, default=256)
-    parser.add_argument("--n_heads", type=int, default=8)
+    parser.add_argument("--d_model", type=int, default=64)
+    parser.add_argument("--n_heads", type=int, default=4)
     parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--ema_decay", type=float, default=0.996)
-    parser.add_argument("--batch_size", type=int, default=32)
-    parser.add_argument("--max_epochs", type=int, default=30)
+    parser.add_argument("--batch_size", type=int, default=4)
+    parser.add_argument("--max_epochs", type=int, default=8)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--weight_decay", type=float, default=1e-4)
-    parser.add_argument("--num_workers", type=int, default=0, help="0 is safest on WSL2/CUDA")
+    parser.add_argument("--num_workers", type=int, default=0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--save_dir", type=Path, default=Path("runs/stage5_jepa"))
     args = parser.parse_args()
@@ -246,10 +339,7 @@ def main() -> None:
         verbose=True,
     )
     if not splits["train"]:
-        raise RuntimeError(
-            f"No spoken training instances (len(utterances) > 0) found for version={args.version!r} "
-            f"(manifest={cfg.manifest_path}, transcripts={cfg.processed_transcript_dir})."
-        )
+        raise RuntimeError(f"No spoken training instances found for version={args.version!r}.")
 
     embedder = UtteranceEmbedder(
         model_name=args.embedder_model,
@@ -263,13 +353,15 @@ def main() -> None:
         context_sec=args.context_sec,
         horizon_sec=args.horizon_sec,
         stride_sec=args.stride_sec,
+        global_pts=128,
+        foveal_pts=128,
         spatial_sigma_mm=cfg.hololens_2_spatial_error_mm,
         speech_dropout_prob=args.speech_dropout,
         is_train=True,
         seed=args.seed,
     )
     if len(train_ds) == 0:
-        raise RuntimeError(f"Training dataset has 0 sequence windows for version={args.version!r}.")
+        raise RuntimeError(f"Training dataset has 0 windows for version={args.version!r}.")
 
     val_records = splits["val_spoken"] if splits["val_spoken"] else splits["test"]
     val_ds = JomonGazeSequenceDataset(
@@ -279,13 +371,13 @@ def main() -> None:
         context_sec=args.context_sec,
         horizon_sec=args.horizon_sec,
         stride_sec=args.stride_sec,
+        global_pts=128,
+        foveal_pts=128,
         spatial_sigma_mm=cfg.hololens_2_spatial_error_mm,
         speech_dropout_prob=0.0,
         is_train=False,
         seed=args.seed,
     )
-
-    print(f"[Dataset] train windows={len(train_ds)} | val windows={len(val_ds)} | ctx_dim={train_ds[0]['ctx_x'].shape[-1]}")
 
     train_loader = DataLoader(
         train_ds,
@@ -295,14 +387,18 @@ def main() -> None:
         pin_memory=torch.cuda.is_available(),
         collate_fn=collate_gaze_windows,
     )
-    val_loader = DataLoader(
-        val_ds,
-        batch_size=args.batch_size,
-        shuffle=False,
-        num_workers=args.num_workers,
-        pin_memory=torch.cuda.is_available(),
-        collate_fn=collate_gaze_windows,
-    ) if len(val_ds) > 0 else None
+    val_loader = (
+        DataLoader(
+            val_ds,
+            batch_size=args.batch_size,
+            shuffle=False,
+            num_workers=args.num_workers,
+            pin_memory=torch.cuda.is_available(),
+            collate_fn=collate_gaze_windows,
+        )
+        if len(val_ds) > 0
+        else None
+    )
 
     ctx_len = int(round(args.context_sec * cfg.target_hz))
     hor_len = int(round(args.horizon_sec * cfg.target_hz))
@@ -317,6 +413,8 @@ def main() -> None:
         n_heads=args.n_heads,
         dropout=args.dropout,
         ema_decay=args.ema_decay,
+        slm_model_name=args.slm_model,
+        slm_use_lora=not args.no_lora,
         lr=args.lr,
         weight_decay=args.weight_decay,
     )
@@ -324,7 +422,7 @@ def main() -> None:
     run_dir = args.save_dir / f"{args.version}_{args.model}"
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    monitor_metric = "val/fde_1.00s_mm" if val_loader is not None else "train/loss"
+    monitor_metric = "val/fde_0.50s_mm" if val_loader is not None else "train/loss"
     ckpt_cb = ModelCheckpoint(
         dirpath=run_dir / "checkpoints",
         filename="{epoch:02d}-{" + monitor_metric.replace("/", "_") + ":.2f}",
@@ -351,8 +449,6 @@ def main() -> None:
     summary = {
         "model": args.model,
         "version": args.version,
-        "active_raw_dir": str(cfg.active_raw_dir),
-        "raw_mesh_dir": str(cfg.raw_mesh_dir),
         "best_checkpoint": ckpt_cb.best_model_path,
         "last_checkpoint": ckpt_cb.last_model_path,
         "train_windows": len(train_ds),
@@ -360,7 +456,6 @@ def main() -> None:
     }
     with open(run_dir / "training_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
-    print(f"[Done] Saved training summary to {run_dir / 'training_summary.json'}")
 
 
 if __name__ == "__main__":
