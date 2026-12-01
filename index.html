@@ -787,14 +787,25 @@
 
         const vSessions = (manifest.sessions || []).filter((s) => s.vesselId === vid);
         lblSessCount.textContent = `${vSessions.length} sessions`;
+
         const prevSessKey = selSession.value;
+        const prevMeta = (manifest.sessions || []).find((s) => s.sessionKey === prevSessKey);
+        const prevFolder = prevMeta ? prevMeta.sessionFolder : "";
+
         selSession.innerHTML = vSessions
           .map((s) => `<option value="${s.sessionKey}">${s.sessionFolder} (${s.durationSec || 0}s · ${s.numUtterances || 0} utts)</option>`)
           .join("");
-        if (vSessions.some((s) => s.sessionKey === prevSessKey)) {
-          selSession.value = prevSessKey;
+
+        const exactMatch = vSessions.find((s) => s.sessionKey === prevSessKey);
+        const folderMatch = prevFolder
+          ? vSessions.find((s) => s.sessionFolder === prevFolder)
+          : null;
+
+        const chosen = exactMatch || folderMatch || vSessions[0];
+        if (chosen) {
+          selSession.value = chosen.sessionKey;
         }
-        const sMeta = vSessions.find((s) => s.sessionKey === selSession.value) || vSessions[0];
+        const sMeta = chosen;
         if (!sMeta) return;
 
         isPlaying = false;
