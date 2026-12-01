@@ -257,7 +257,7 @@
   <div class="page">
     <div class="header">
       <h1>Visitors Gallery — 3D Jōmon Artifact Gaze &amp; Speech</h1>
-      <div class="sub" id="status_sub">Loading manifest.json…</div>
+      <div class="sub" id="status_sub">Loading visitor_site/manifest.json…</div>
     </div>
 
     <div class="controls-bar">
@@ -331,6 +331,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     (function () {
+      const SITE_BASE = "visitor_site";
+      function resolveAsset(relPath) {
+        if (!relPath) return "";
+        if (/^(https?:|data:|\/)/i.test(relPath)) return relPath;
+        return `${SITE_BASE}/${relPath.replace(/^\.?\//, "")}`;
+      }
+
       const selVessel = document.getElementById("sel_vessel");
       const selSession = document.getElementById("sel_session");
       const rngPts = document.getElementById("rng_pts");
@@ -484,12 +491,13 @@
           fillLight.position.set(-R * 2.0, R * 1.8, -R * 1.2);
           scene.add(fillLight);
 
-          if (meshData && meshData.texB64 && meshData.unrolledPos && meshData.unrolledPos.length > 0 && meshData.unrolledUv) {
+          const texB64 = meshData && (meshData.texB64 || meshData.texPngB64);
+          if (meshData && texB64 && meshData.unrolledPos && meshData.unrolledPos.length > 0 && meshData.unrolledUv) {
             const geom = new THREE.BufferGeometry();
             geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(meshData.unrolledPos.flat()), 3));
             geom.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(meshData.unrolledUv.flat()), 2));
-            const mime = meshData.texMime || "image/jpeg";
-            const tex = new THREE.TextureLoader().load(`data:${mime};base64,${meshData.texB64}`, (t) => {
+            const mime = meshData.texMime || (meshData.texPngB64 ? "image/png" : "image/jpeg");
+            const tex = new THREE.TextureLoader().load(`data:${mime};base64,${texB64}`, (t) => {
               t.needsUpdate = true;
             });
             tex.encoding = THREE.sRGBEncoding;
@@ -796,10 +804,10 @@
         const meshPromise = vMeta.meshFile
           ? (meshCache.has(vMeta.meshFile)
               ? Promise.resolve(meshCache.get(vMeta.meshFile))
-              : fetch(vMeta.meshFile).then((r) => r.json()).then((d) => { meshCache.set(vMeta.meshFile, d); return d; }))
+              : fetch(resolveAsset(vMeta.meshFile)).then((r) => r.json()).then((d) => { meshCache.set(vMeta.meshFile, d); return d; }))
           : Promise.resolve(null);
 
-        const sessPromise = fetch(sMeta.sessionFile).then((r) => r.json());
+        const sessPromise = fetch(resolveAsset(sMeta.sessionFile)).then((r) => r.json());
         const [meshData, sessData] = await Promise.all([meshPromise, sessPromise]);
 
         currentSession = sessData;
@@ -813,7 +821,7 @@
         renderTranscriptList(sessData.utterances || []);
 
         if (sessData.audioUrl) {
-          audio.src = sessData.audioUrl;
+          audio.src = resolveAsset(sessData.audioUrl);
           audio.playbackRate = getSpeedMult();
           audio.currentTime = simTime;
         } else {
@@ -826,11 +834,11 @@
 
       async function init() {
         try {
-          const resp = await fetch("manifest.json");
+          const resp = await fetch(resolveAsset("manifest.json"));
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           manifest = await resp.json();
         } catch (err) {
-          statusSub.textContent = `Failed to load manifest.json (${err.message}). Run scripts/build_visitor_site.py first.`;
+          statusSub.textContent = `Failed to load visitor_site/manifest.json (${err.message}). Run scripts/build_visitor_site.py first.`;
           return;
         }
 
