@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface-Grounded Flow-Matching JEPA — Architecture Reference (v2)</title>
+<style>
+  :root{
+    --paper:#fbfaf8; --ink:#22201d; --muted:#6d675f; --line:#ddd8d0;
+    --panel:#f4f1ec; --accent:#9c4a2f; --frozen:#5a6b7a; --train:#9c4a2f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:52px 26px 110px}
+  h1{font-size:31px;line-height:1.22;margin:0 0 8px;font-weight:700;letter-spacing:-.2px}
+  h2{font-size:23px;margin:56px 0 12px;font-weight:700;border-bottom:2px solid var(--line);padding-bottom:8px}
+  h3{font-size:17px;margin:26px 0 8px;font-weight:700}
+  p{margin:10px 0}
+  .sub{color:var(--muted);font-size:16px;margin:0 0 26px;max-width:80ch}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+  code{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:1px 5px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:14px 0}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  td.m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
+  td.dim{color:var(--muted)}
+  td .plain{display:block;margin-top:6px;padding-left:9px;border-left:2px solid var(--line);
+          color:var(--muted);font-size:13.6px;line-height:1.55}
+  details{border:1px solid var(--line);border-radius:6px;background:#fff;margin:16px 0}
+  summary{cursor:pointer;padding:15px 18px;font-weight:700;font-size:17px;list-style:none;
+          display:flex;align-items:baseline;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--muted);font-size:14px}
+  details[open] summary::before{content:"▾"}
+  details[open] summary{border-bottom:1px solid var(--line)}
+  .body{padding:18px 20px 22px}
+  .num{color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:13px}
+  .tag{font-size:12px;font-family:ui-monospace,Menlo,monospace;padding:2px 9px;border-radius:99px;border:1px solid;margin-left:auto}
+  .tag.train{color:var(--train);border-color:var(--train)}
+  .tag.frozen{color:var(--frozen);border-color:var(--frozen)}
+  .cut{overflow-x:auto;margin:10px 0 18px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+  .cut svg{display:block;margin:0 auto;min-width:860px}
+  .analogy{border-left:4px solid var(--accent);background:var(--panel);
+           padding:12px 16px;margin:16px 0;font-size:15.5px;border-radius:0 4px 4px 0}
+  .analogy b{color:var(--accent)}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:6px 0;font-size:15.5px}
+  .legend{font-size:14px;color:var(--muted);margin:10px 0 0}
+  .legend span{margin-right:22px}
+  .sw{display:inline-block;width:26px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+  .toolbar{margin:14px 0 0}
+  button{font:inherit;font-size:14.5px;background:#fff;border:1px solid var(--line);border-radius:5px;
+         padding:7px 15px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:var(--muted)}
+  svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
+  svg .lbl{paint-order:stroke;stroke:var(--paper);stroke-width:4px;fill:var(--muted);font-size:12px}
+  svg .nt{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14.5px;font-weight:700;fill:var(--ink)}
+  svg .ns{font-family:ui-monospace,Menlo,monospace;font-size:12px;fill:var(--muted)}
+  svg .colh{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;
+            fill:var(--muted);letter-spacing:.14em}
+  @media print{details{border:none}.body{padding:6px 0}button{display:none}}
+  /* --- Navigation Tabs --- */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 20px 0 24px 0;
+    border-bottom: 2px solid #ddd8d0;
+  }
+  .nav-tab {
+    padding: 10px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #6d675f;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .nav-tab:hover {
+    color: #22201d;
+    background: #f4f1ec;
+  }
+  .nav-tab.active {
+    color: #9c4a2f;
+    border-color: #ddd8d0;
+    border-bottom-color: #fbfaf8; /* Hides the bottom border when active */
+    background: #fbfaf8;
+    margin-bottom: -2px;
+  }
+
+  /* --- View Containers --- */
+  .view-container {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .view-container.active {
+    display: block;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  /* --- Architecture Iframe --- */
+  #architecture-frame {
+    width: 100%;
+    height: 85vh; /* Takes up most of the screen */
+    min-height: 600px;
+    border: 1px solid #ddd8d0;
+    border-radius: 8px;
+    background: #fbfaf8;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Surface-Grounded Flow-Matching JEPA with Frozen-SLM Commentary</h1>
+<p class="sub">Architecture reference, v2. Larger type, non-overlapping labelled edges, and a complete
+input-data contract: every channel, slice, unit and filter is enumerated. Each module section opens with a
+cut-out — producers left, module centre, consumers right — with every arrow named.</p>
+
+<div class="toolbar">
+  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">Expand all</button>
+  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">Collapse all</button>
+</div>
+
+<h2>1. Pipeline at a glance</h2>
+<div class="cut" id="mainDiagram"></div>
+<p class="legend">
+  <span><span class="sw" style="border-color:var(--train)"></span>trainable</span>
+  <span><span class="sw" style="border-color:var(--frozen);border-top-style:dashed"></span>frozen / training-only</span>
+  <span><span class="sw" style="border-color:#b9b2a6"></span>data or output</span>
+  <span>dashed bus = closed-loop feedback · top arc = global shape identity</span>
+</p>
+
+<h2>2. Input data contract (complete)</h2>
+
+<h3>2.1 <code>ctx_x</code> [B, 30, 1053] — the 30-frame context window, channel by channel</h3>
+<table>
+  <tr><th>Slice</th><th>Channel</th><th>Space / unit</th><th>In plain words</th></tr>
+  <tr><td class="m">0:3</td><td><b>gaze pos_norm</b></td><td>pot-relative position</td><td>Where on the pot the person is looking right now, measured against the pot's own centre and size — so "the rim" means the same thing on a big jar or a tiny cup.</td></tr>
+  <tr><td class="m">3:6</td><td>surface normal</td><td>outward direction</td><td>Which way the pot's skin is facing at that exact spot — it tells the model whether the gaze sits on a flat wall, a bulge, or an overhanging rim.</td></tr>
+  <tr><td class="m">6:9</td><td>vel_norm</td><td>slide speed</td><td>How fast and in which direction the looking-spot is sliding across the surface — the difference between a slow inspection and a quick sweep.</td></tr>
+  <tr><td class="m">9:12</td><td>acc_norm</td><td>speed change</td><td>Whether the gaze is speeding up, braking or swerving — the "push you feel in a car" of the eye movement.</td></tr>
+  <tr><td class="m">12:15</td><td><b>eye_orig_norm</b></td><td>pot-relative position</td><td>Where the eyes (the headset cameras) are floating in space relative to the pot — leaning in close or standing back.</td></tr>
+  <tr><td class="m">15:18</td><td><b>eye_dir</b></td><td>pointing direction</td><td>The sight-line itself: the direction the eyes are aimed, from the head toward the pot.</td></tr>
+  <tr><td class="m">18:21</td><td><b>head_pos_norm</b></td><td>pot-relative position</td><td>Where the head physically is — visitors lean, crouch and circle the artifact, and this records that body movement.</td></tr>
+  <tr><td class="m">21:24</td><td><b>head_fwd</b></td><td>facing direction</td><td>Which way the face is turned — the head can face the belly of the pot while the eyes examine the rim.</td></tr>
+  <tr><td class="m">24:25</td><td>ang_vel_norm</td><td>swing sharpness</td><td>How violently the gaze is swinging: a big value is a jump to a new spot, a small value is a steady stare.</td></tr>
+  <tr><td class="m">25:26</td><td>incidence_rad</td><td>head-on vs glancing</td><td>Whether the sight-line hits the surface straight-on or at a grazing angle — head-on reveals detail, glancing reveals silhouette.</td></tr>
+  <tr><td class="m">26:27</td><td>is_fixation</td><td>staring? yes/no</td><td>1 = the eye is parked and absorbing detail; 0 = the eye is mid-jump between two spots.</td></tr>
+  <tr><td class="m">27:1051</td><td><b>e5 utterance embedding</b></td><td>1024 meaning numbers</td><td>The <i>meaning</i> of whatever the person is saying at that moment, squeezed into 1024 numbers — "the rim is wavy" and "the edge undulates" land close together. All zeros when they are silent.</td></tr>
+  <tr><td class="m">1051:1052</td><td>speaking_mask</td><td>talking? yes/no</td><td>1 while the mouth is actually moving, 0 in silence — this is what lets the model distinguish "quiet visitor" from "speech we deliberately hid during training".</td></tr>
+  <tr><td class="m">1052:1053</td><td>time_since_onset</td><td>0 → 1 progress dial</td><td>A progress dial for the current sentence: 0 at its first word, 1 at its last — so the model knows if it is hearing the beginning or the end of a comment.</td></tr>
+</table>
+<p class="dim" style="color:var(--muted);font-size:14.5px">
+<code>ctx_kin</code> / <code>fut_kin</code> [B, 30|15, 27] are exactly slices 0:27 above for the context and the
+0.5 s future horizon. The future horizon also supplies <code>fut_pos_norm</code> [B,15,3],
+<code>fut_pos_mm</code> [B,15,3], <code>fut_eye_dir</code>, <code>fut_head_fwd</code> [B,15,3] and
+<code>fut_fixation</code> [B,15].</p>
+
+<h3>2.2 Geometry &amp; speech tensors</h3>
+<table>
+  <tr><th>Tensor</th><th>Shape</th><th>Channels / fields · in plain words</th></tr>
+
+  <tr>
+    <td class="m">cloud_feats</td>
+    <td class="m">[B, 256, 10]</td>
+    <td><span class="m">0:3 pos_norm · 3:6 normal · 6:9 rgb(0–1) · 9:10 is_foveal — 128 global FPS + 128 foveal ≤ 30 mm</span>
+        <span class="plain">One "glance" at the pot as 256 points: 128 spread evenly over the whole vessel (what the object <i>is</i>), plus 128 packed within 3 cm of the current gaze (the detail the visitor can actually resolve). Every point says where it sits, which way it faces, what colour it is, and whether it lies in the sharp centre.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">log_gaze_bias</td>
+    <td class="m">[B, 256]</td>
+    <td>b_i = log(Σ_t exp(−‖q_i−p_t‖²/2σ²)·exp(−(t₀−t)/τ) + 1e−6), σ = 1.5 mm, τ = 1.0 s
+        <span class="plain">A fading memory of where the eyes lingered: points stared at recently score high, points far away or long ago fade out. It becomes an attention bonus, so the surface is weighted by dwell time exactly the way your own sense of "I was just looking there" guides the next glance.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">mesh_points_norm</td>
+    <td class="m">[B, 32768, 3]</td>
+    <td>canonical surface cache used by the STE snap
+        <span class="plain">The pot's entire skin, shrunk into a unit-sized frame around its own centre. It is the ruler every prediction is measured against: the snapping step pulls each predicted gaze point onto this cache, so an output can never float in mid-air.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">mesh .npz keys</td>
+    <td class="m">—</td>
+    <td><span class="m">points_mm, points_norm, normals, colors, bbox_center, vessel_radius_mm</span>
+        <span class="plain">Everything stored per artifact: real-millimetre points, unit-normalised points, outward normals, colours, the bounding-box centre and the radius. The last two are the "undo normalisation" buttons used at evaluation and rendering time.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">vessel_radius_mm / bbox_center</td>
+    <td class="m">[B] / [B,3]</td>
+    <td>scale and offset of the canonical frame (inverse transform needs both)
+        <span class="plain">How big the pot is and where it sits. Dividing by the radius makes a tiny cup and a huge jar look the same to the model; multiplying back and adding the centre returns predictions to true millimetres — omitting the centre floats the whole path ~10 cm off the surface.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">utterance_text</td>
+    <td class="m">list[str]</td>
+    <td>ground-truth JA utterances overlapping the future window (" / " joined)
+        <span class="plain">The exact Japanese sentence(s) the visitor spoke during the half-second the model is trying to predict — the answer key for the text branch. An empty string when they were silent, so the model is never handed words it must not know at inference.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">target_speech_emb</td>
+    <td class="m">[B, 1024]</td>
+    <td>e5 vector of the future utterance (zero-guarded target of the speech-align head)
+        <span class="plain">The <i>meaning</i> of that future sentence compressed into 1024 numbers. The speech-align head tries to point the same direction using gaze alone; on silent windows the target is all zeros and the loss switches itself off instead of punishing silence.</span></td>
+  </tr>
+
+  <tr>
+    <td class="m">has_speech_target</td>
+    <td class="m">[B]</td>
+    <td>1 iff the future window contains speech
+        <span class="plain">A simple yes/no flag: "will they speak in the next half-second?" It lets every speech-related loss skip silent windows rather than treating them as mistakes.</span></td>
+  </tr>
+</table>
+
+<h2>3. Module cut-outs</h2>
+<div id="modules"></div>
+
+<h2>4. Training objective</h2>
+<table>
+  <tr><th>Term</th><th>Definition</th><th>Weight</th></tr>
+  <tr><td class="m">pos</td><td>L2 + Huber(β=0.02) on snapped x̂₁ vs canonical GT</td><td class="m">2.0</td></tr>
+  <tr><td class="m">dir</td><td>1−cos on eye (0.3) and head (0.7) directions</td><td class="m">1.0</td></tr>
+  <tr><td class="m">head_pos</td><td>smooth-L1 on generated head trajectory vs <code>fut_kin[…,18:21]</code></td><td class="m">2.0</td></tr>
+  <tr><td class="m">fix</td><td>BCE on fixation logits</td><td class="m">0.5</td></tr>
+  <tr><td class="m">traj_flow / text_flow</td><td>rectified-flow velocity MSE (the primary generators)</td><td class="m">5.0 each</td></tr>
+  <tr><td class="m">text</td><td>masked CE through frozen Qwen + prefix-diversity penalty</td><td class="m">1.0</td></tr>
+  <tr><td class="m">jepa</td><td>VICReg: 25·smoothL1 + 5·var(hinge 0.5) + 1·cov</td><td class="m">0.3</td></tr>
+  <tr><td class="m">speech</td><td>1−cos of speech-align head vs e5 target (zero-guarded)</td><td class="m">0.2</td></tr>
+</table>
+<p style="color:var(--muted);font-size:15px">AdamW 3e-4 / wd 1e-4, cosine→5 %, bf16-mixed, grad-clip 1.0,
+EMA τ = 0.996, batch 8. Any non-finite total raises with a per-component dump.</p>
+
+<h2>5. Glossary of intuitions</h2>
+<table>
+  <tr><th style="width:26%">Idea</th><th>Plain language</th></tr>
+  <tr><td>Foveation + gaze bias</td><td>Sharp centre, coarse periphery, fading memory of where you already looked.</td></tr>
+  <tr><td>Flow matching</td><td>Motion as sampling: learn the shape of plausible next moves, walk noise into one smooth continuation.</td></tr>
+  <tr><td>JEPA + EMA target</td><td>Predict the <i>meaning</i> of the next glance, judged against a slower, steadier copy of yourself.</td></tr>
+  <tr><td>VICReg</td><td>Anti-mumble rule: keep the internal description varied and its ingredients independent.</td></tr>
+  <tr><td>Surface snapping</td><td>Gaze lives on the object, never a centimetre off it; the STE keeps the gradient alive.</td></tr>
+  <tr><td>Generated head pose</td><td>Eyes ride on a head — look at the far rim and the head turns and shifts too.</td></tr>
+  <tr><td>Frozen Qwen</td><td>A fluent narrator shown evidence, never taught new words; fine-tuning 1.5 k utterances would only teach recital.</td></tr>
+  <tr><td>Speech dropout zeros</td><td>Practising silence, so the model can speak from sight alone; zeros at test time are the trained silence prior.</td></tr>
+</table>
+
+<h2>6. Numbers to remember</h2>
+<table>
+  <tr><th>Quantity</th><th>Value</th><th>Quantity</th><th>Value</th></tr>
+  <tr><td>Context / horizon / stride</td><td class="m">1.0 s / 0.5 s / 0.5 s @ 30 Hz</td><td>d_model / heads</td><td class="m">64 / 4</td></tr>
+  <tr><td>Cloud (global + foveal)</td><td class="m">128 + 128 = 256</td><td>Snap cloud / temp</td><td class="m">32,768 / 0.05</td></tr>
+  <tr><td>e5 conditioning / ctx width</td><td class="m">1024 / 1053</td><td>Qwen hidden / prefix K</td><td class="m">1536 / 16</td></tr>
+  <tr><td>Euler steps K</td><td class="m">16</td><td>EMA τ</td><td class="m">0.996</td></tr>
+  <tr><td>Foveal radius / σ / τ_decay</td><td class="m">30 mm / 1.5 mm / 1.0 s</td><td>Utterance cadence</td><td class="m">every 5 s</td></tr>
+  <tr><td>Train windows / objects</td><td class="m">19,837 / 8</td><td>Held-out objects</td><td class="m">UD0411(83), SK0035(91)</td></tr>
+</table>
+
+</div>
+
+<script>
+"use strict";
+/* ---------- geometry ---------- */
+const CW=272, CH=104, RX=[20,352,684,1040,1400], RY=[40,168,296,424,552,680];
+const NODES={
+ cloud:{c:0,r:0,k:"data",t:"cloud_feats  [B,256,10]",s:"128 global FPS + 128 foveal ≤30mm",s2:"xyz‖normal‖rgb‖is_foveal"},
+ bias:{c:0,r:1,k:"data",t:"log_gaze_bias  [B,256]",s:"b = log(I + 1e-6)",s2:"σ=1.5mm, τ=1.0s dwell kernel"},
+ ctx:{c:0,r:2,k:"data",t:"ctx_x  [B,30,1053]",s:"27 kin ‖ 1024 e5 ‖ mask ‖ onset",s2:"see §2.2 for all 27 channels"},
+ utter:{c:0,r:3,k:"data",t:"utterance (JA) + e5",s:"text target & 1024-D input",s2:"dropout p=0.5 zeroes ch 27:"},
+ mesh:{c:0,r:4,k:"data",t:"mesh cache  [B,32768,3]",s:"canonical surface + c, R",s2:"hard-NN snap manifold"},
+ futk:{c:0,r:5,k:"data",t:"fut_kin  [B,15,27]",s:"future head/eye kinematics",s2:"JEPA target + head_pos loss"},
+ E1:{c:1,r:0,k:"train",t:"PTv3 ❄ + foveated encoder",s:"S [B,256,64]",s2:"biased self-attn, gaze pool"},
+ E2:{c:1,r:2,k:"train",t:"context encoder f_θ",s:"Transformer ×2 + gaze cross-attn",s2:"Z_ctx [B,30,64]"},
+ L1:{c:2,r:0,k:"train",t:"JEPA predictor",s:"horizon queries + cross-attn + FFN",s2:"Ẑ [B,15,64]"},
+ L3:{c:2,r:1,k:"frozen",t:"VICReg",s:"25·sim + 5·var(0.5) + 1·cov",s2:"anti-collapse, training-only"},
+ L2:{c:2,r:2,k:"frozen",t:"EMA target f̄_θ ❄",s:"τ=0.996, reads fut_kin",s2:"Z_tgt [B,15,64]"},
+ G3:{c:3,r:0,k:"train",t:"aux heads",s:"eye_dir, head_fwd, fix",s2:"head_pos = last + cumsum(Δ)"},
+ G4:{c:3,r:1,k:"train",t:"text: resampler (CE)",s:"+ text_flow, K=16 unit-RMS",s2:"prefix [B,16,1536]"},
+ G5:{c:3,r:2,k:"frozen",t:"Qwen2.5-1.5B ❄ bf16",s:"[prefix][chat prompt] → decode",s2:"Japanese gate + greedy retry"},
+ G1:{c:3,r:3,k:"train",t:"traj flow v_φ",s:"cond [Ẑ ‖ s]  [B,15,128]",s2:"Euler K=16, fresh seed/chunk"},
+ G2:{c:3,r:4,k:"train",t:"snap to surface",s:"hard-NN fwd, soft-min STE bwd",s2:"p_norm [B,15,3] on-manifold"},
+ O1:{c:4,r:0,k:"data",t:"rollout",s:"chunks H=15, feedback loop",s2:"head+eye rig written back"},
+ O2:{c:4,r:1,k:"data",t:"p_mm",s:"norm·R + bbox_center",s2:"upright (x,−z,y) once"},
+ O3:{c:4,r:2,k:"data",t:"commentary",s:"[t0–t1] JA, every 5 s",s2:"model output only"},
+};
+const EDGES=[
+ ["cloud","E1","foveated dual-resolution points"],
+ ["bias","E1","dwell intensity weighting"],
+ ["bias","E2","gaze-biased cross attention"],
+ ["ctx","E2","kinematics plus speech window"],
+ ["E1","E2","foveated surface understanding"],
+ ["E2","L1","temporal context latents"],
+ ["futk","L2","future kinematics, training only",1],
+ ["L1","L3","predicted latent statistics",1],
+ ["L2","L3","target latent statistics",1],
+ ["L1","G3","latent kinematic readout"],
+ ["L1","G4","semantic latent summary"],
+ ["L1","G1","predicted future latents"],
+ ["E1","G1","global shape identity s","arc"],
+ ["utter","G4","ground-truth Japanese utterance","lane"],
+ ["mesh","G2","canonical surface manifold"],
+ ["G1","G2","denoised 3D path"],
+ ["G2","O1","on-surface gaze steps"],
+ ["G3","O1","eye head fixation rig"],
+ ["G4","G5","soft prefix tokens"],
+ ["G5","O3","timestamped Japanese commentary"],
+ ["O1","O2","normalized trajectory steps"],
+ ["O1","E2","generated state feedback","bus"],
+];
+const STROKE={train:"var(--train)",frozen:"var(--frozen)",data:"#b9b2a6"};
+function box(id){const n=NODES[id];return{x:RX[n.c],y:RY[n.r],w:CW,h:CH,cx:RX[n.c]+CW/2,cy:RY[n.r]+CH/2};}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function nodeSVG(id){
+  const n=NODES[id],b=box(id);
+  const dash=n.k==="frozen"?' stroke-dasharray="6 4"':'';
+  return `<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="7" fill="#fff"
+    stroke="${STROKE[n.k]}" stroke-width="1.6"${dash}/>
+    <text class="nt" x="${b.x+12}" y="${b.y+30}">${esc(n.t)}</text>
+    <text class="ns" x="${b.x+12}" y="${b.y+54}">${esc(n.s)}</text>
+    <text class="ns" x="${b.x+12}" y="${b.y+74}">${esc(n.s2||"")}</text></g>`;
+}
+function edgePath(e){
+  const [s,t,lbl,kind]=e, A=box(s), B=box(t);
+  if(kind==="arc"){ // overhead: E1 top -> G1 top
+    const y=22;
+    return {d:`M ${A.cx} ${A.y} V ${y} H ${B.cx} V ${B.y}`, lx:(A.cx+B.cx)/2, ly:y-6};
+  }
+  if(kind==="bus"){ // under everything: O1 bottom -> E2 bottom
+    const y=RY[5]+CH+42;
+    return {d:`M ${A.cx} ${A.y+A.h} V ${y} H ${B.cx} V ${B.y+B.h}`, lx:(A.cx+B.cx)/2, ly:y+16};
+  }
+  if(kind==="lane"){ // orthogonal: utter right -> gap3 -> up -> G4 left
+    const lx=998;
+    return {d:`M ${A.x+A.w} ${A.cy} H ${lx} V ${B.cy} H ${B.x}`, lx:lx-70, ly:A.cy-8};
+  }
+  const sx=A.x+A.w, sy=A.cy, tx=B.x, ty=B.cy, dx=(tx-sx)*0.45;
+  return {d:`M ${sx} ${sy} C ${sx+dx} ${sy}, ${tx-dx} ${ty}, ${tx} ${ty}`, lx:(sx+tx)/2, ly:(sy+ty)/2-8};
+}
+function mainSVG(){
+  let g=`<svg viewBox="0 0 1680 830" width="100%" role="img" aria-label="model pipeline">
+  <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+  <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker></defs>`;
+  ["INPUTS","ENCODERS","LATENT LEARNING","GENERATION","OUTPUTS"].forEach((h,i)=>{
+    g+=`<text class="colh" x="${RX[i]}" y="26">${h}</text>`;
+  });
+  for(const e of EDGES){
+    const p=edgePath(e), dash=e[3]&&e[3]!=="arc"?' stroke-dasharray="6 4"':(e[3]==="arc"?'':'');
+    g+=`<path d="${p.d}" fill="none" stroke="#8a8378" stroke-width="1.5" ${dash} marker-end="url(#arw)"/>`;
+    g+=`<text class="lbl" x="${p.lx}" y="${p.ly}" text-anchor="middle">${esc(e[2])}</text>`;
+  }
+  for(const id of Object.keys(NODES)) g+=nodeSVG(id);
+  return g+"</svg>";
+}
+/* ---------- cut-outs ---------- */
+const CUTS={
+ E1:{in:["cloud","bias"],out:["E2","G1"]},
+ E2:{in:["ctx","bias","E1","O1"],out:["L1"]},
+ L1:{in:["E2"],out:["G1","G3","G4","L3"]},
+ L2:{in:["futk"],out:["L3"]},
+ L3:{in:["L1","L2"],out:[]},
+ G1:{in:["L1","E1"],out:["G2"]},
+ G2:{in:["G1","mesh"],out:["O1"]},
+ G3:{in:["L1"],out:["O1"]},
+ G4:{in:["L1","utter"],out:["G5"]},
+ G5:{in:["G4"],out:["O3"]},
+ O1:{in:["G2","G3"],out:["O2","E2"]},
+ O2:{in:["O1","mesh"],out:[]},
+};
+const LBL={ "cloud>E1":"foveated dual-resolution points","bias>E1":"dwell intensity weighting",
+ "bias>E2":"gaze-biased cross attention","ctx>E2":"kinematics plus speech window",
+ "E1>E2":"foveated surface understanding","E2>L1":"temporal context latents",
+ "futk>L2":"future kinematics, training only","L1>L3":"predicted latent statistics",
+ "L2>L3":"target latent statistics","L1>G3":"latent kinematic readout","L1>G4":"semantic latent summary",
+ "L1>G1":"predicted future latents","E1>G1":"global shape identity s","G1>G2":"denoised 3D path",
+ "mesh>G2":"canonical surface manifold","G2>O1":"on-surface gaze steps","G3>O1":"eye head fixation rig",
+ "utter>G4":"ground-truth Japanese utterance","G4>G5":"soft prefix tokens","G5>O3":"timestamped commentary",
+ "O1>O2":"normalized trajectory steps","O1>E2":"generated state feedback","O2>":"millimetre scanpath"};
+function cutSVG(mid){
+  const c=CUTS[mid], ins=c.in, outs=c.out;
+  const rows=Math.max(ins.length,outs.length,1);
+  const BH=64, GAP=26, W=1000, H=rows*(BH+GAP)+70;
+  const cy=H/2;
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="cut-out ${mid}">
+  <defs><marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+  <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker></defs>`;
+  const yFor=(i,n)=> cy-(n-1)*(BH+GAP)/2 + i*(BH+GAP);
+  ins.forEach((id,i)=>{
+    const y=yFor(i,ins.length), n=NODES[id];
+    g+=`<rect x="12" y="${y-BH/2}" width="286" height="${BH}" rx="6" fill="#fff" stroke="#b9b2a6" stroke-width="1.4"/>
+        <text class="nt" x="26" y="${y-6}" font-size="13.5">${esc(n.t)}</text>
+        <text class="ns" x="26" y="${y+16}">${esc(n.s)}</text>
+        <path d="M 298 ${y} C 340 ${y}, 350 ${cy}, 392 ${cy}" fill="none" stroke="#8a8378" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <text class="lbl" x="306" y="${(y+cy)/2-8}" font-size="12">${esc(LBL[id+">"+mid]||"")}</text>`;
+  });
+  outs.forEach((id,i)=>{
+    const y=yFor(i,outs.length), n=NODES[id];
+    g+=`<path d="M 608 ${cy} C 650 ${cy}, 660 ${y}, 702 ${y}" fill="none" stroke="#8a8378" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <text class="lbl" x="616" y="${(y+cy)/2-8}" font-size="12">${esc(LBL[mid+">"+id]||"")}</text>
+        <rect x="702" y="${y-BH/2}" width="286" height="${BH}" rx="6" fill="#fff" stroke="#b9b2a6" stroke-width="1.4"/>
+        <text class="nt" x="716" y="${y-6}" font-size="13.5">${esc(n.t)}</text>
+        <text class="ns" x="716" y="${y+16}">${esc(n.s)}</text>`;
+  });
+  const n=NODES[mid];
+  g+=`<rect x="392" y="${cy-46}" width="216" height="92" rx="8" fill="#fdf6f2" stroke="var(--train)" stroke-width="2.2"/>
+      <text class="nt" x="408" y="${cy-14}" font-size="15">${esc(n.t)}</text>
+      <text class="ns" x="408" y="${cy+10}">${esc(n.s)}</text>
+      <text class="ns" x="408" y="${cy+30}">${esc(n.s2||"")}</text></svg>`;
+  return g;
+}
+/* ---------- module prose ---------- */
+const META=[
+ {id:"E1",n:"Foveated surface encoder",tag:"PTv3 ❄ + trainable fuse",cls:"frozen",
+  shapes:[["ptv3 feats","[B,256,1232] → 64"],["S","[B,256,64]"],["s = MLP(mean S)","[B,64]"]],
+  bullets:["Frozen Point Transformer V3 (Sonata) supplies per-point geometry; only the 1232→64 projection and fusion train.",
+   "Gaze-weighted pool <code>softmax(b/0.5)·h</code> is broadcast back, then biased self-attention refines the tokens.",
+   "Additive mask <code>clamp(0.5·b, −12, 6)</code>: dwell history steers attention without erasing cold regions."],
+  an:"Your retina: sharp fovea where you look, coarse periphery elsewhere, plus a fading memory of where you already dwelled.",
+  code:"models/encoders.py · FoveatedSurfaceEncoder / PretrainedPTv3ObjectEncoder"},
+ {id:"E2",n:"Context encoder f_θ (GRU-free)",tag:"trainable",cls:"train",
+  shapes:[["step_proj","1053 → 64 + LN + GELU"],["pos_emb","[1,30,64]"],["Z_ctx","[B,30,64]"]],
+  bullets:["Two-layer pre-norm Transformer over the 1.0 s window; a GazeBiasCrossAttentionBlock grounds every frame on S.",
+   "Replaced the GRU: a recurrent map fed a constant input converges to a fixed point — the old 900-step freeze.",
+   "Receives the closed-loop feedback write-back each chunk, so it always sees the body's latest state."],
+  an:"Reading the last second of eye movement as a sentence, then checking every word against the object's surface.",
+  code:"models/trajectory_jepa.py · _StepContextEncoder"},
+ {id:"L1",n:"JEPA latent predictor",tag:"trainable",cls:"train",
+  shapes:[["horizon_queries","[1,15,64]"],["Ẑ","[B,15,64]"]],
+  bullets:["Fifteen learned queries cross-attend to Z_ctx, then a position-wise FFN with residuals produces the future latents.",
+   "Ẑ is the single conditioning source for trajectory flow, aux heads and both text paths.",
+   "Health signal: per-dim std of Ẑ; below ≈0.25 with dead dims means regression-to-mean collapse."],
+  an:"Anticipating the meaning of your next glance, not its pixels.",
+  code:"models/trajectory_jepa.py · _predict_latents"},
+ {id:"L2",n:"EMA target encoder f̄_θ",tag:"frozen · EMA",cls:"frozen",
+  shapes:[["Z_tgt","[B,15,64]"],["τ","0.996"]],
+  bullets:["Structural copy of f_θ, parameters frozen, EMA-updated after every optimizer step, permanently in eval mode.",
+   "Reads the future kinematics (all 27 channels incl. head_pos) with speech channels zero-padded to ctx width.",
+   "Provides the stable reference that makes latent prediction a moving-but-consistent target."],
+  an:"A slower, steadier copy of yourself used as the reference, so neither of you can cheat by agreeing on a constant.",
+  code:"models/trajectory_jepa.py · update_ema_target"},
+ {id:"L3",n:"VICReg anti-collapse",tag:"training-only",cls:"frozen",
+  shapes:[["sim","25 · smoothL1(Ẑ, Z_tgt)"],["var","5 · Σ relu(0.5 − std)"],["cov","1 · off-diagonal"]],
+  bullets:["Variance hinge at 0.5 (not 1.0): reachable for LayerNorm'd latents; at 1.0 it ate ~58 % of the loss and deadlocked.",
+   "Covariance term keeps latent dimensions informative and independent.",
+   "The detached target contributes loss value but no gradient — only the predicted side is pushed."],
+  an:"An anti-mumble rule: keep the internal description varied and its ingredients independent.",
+  code:"models/trajectory_jepa.py · compute_vicreg_loss"},
+ {id:"G1",n:"Trajectory rectified flow v_φ",tag:"trainable",cls:"train",
+  shapes:[["cond = [Ẑ ‖ s]","[B,15,128]"],["x_t","[B,15,3]"],["v_φ out","[B,15,3]"]],
+  bullets:["Straight interpolation <code>x_t=(1−t)x₀+t·x₁</code>, regress <code>v = x₁−x₀</code>; training positions use the one-step estimate <code>x̂₁ = x_t+(1−t)v</code>.",
+   "MLP with time embedding and <b>no LayerNorm on the state path</b> — normalising there destroys the magnitude needed for v = (x₁−x_t)/(1−t).",
+   "Inference: Euler K=16 from freshly seeded noise per 15-frame chunk, so two draws give two plausible paths and fixed points are impossible."],
+  an:"A person does not teleport between fixations; the flow learns the distribution of plausible next moves and walks one smooth sample out of noise.",
+  code:"models/trajectory_jepa.py · FlowMatchingHead / solve_flow"},
+ {id:"G2",n:"Surface snapping (STE)",tag:"differentiable",cls:"train",
+  shapes:[["mesh","[B,32768,3]"],["p_snap","[B,15,3]"]],
+  bullets:["Forward: hard nearest neighbour on the canonical cache. Backward: <code>softmax(−d²/0.05)·M</code> straight-through.",
+   "Keeps every prediction physically on the artifact while gradients still point at the right surface region.",
+   "Snapping alone can vertex-lock a rollout; the per-chunk fresh noise is what breaks the lock."],
+  an:"Gaze lands on the pot, never floating a centimetre off its surface.",
+  code:"models/encoders.py · snap_to_surface_cloud"},
+ {id:"G3",n:"Auxiliary heads (incl. head rig)",tag:"trainable",cls:"train",
+  shapes:[["eye_dir / head_fwd","[B,15,3] L2"],["head_pos_norm","[B,15,3]"],["fix_logits","[B,15]"]],
+  bullets:["<b>head_pos_head</b> emits a per-step Δ; position = last_head + cumsum(Δ), supervised against <code>fut_kin[…,18:21]</code> (weight 2.0).",
+   "Previously head position was carried unchanged in the context update, so the rig could never translate no matter how much participants moved.",
+   "Direction loss split 0.3 eye / 0.7 head so the head is no longer drowned out."],
+  an:"Eyes ride on a head: swing round to the far rim and the head turns and shifts too, not just the eyeballs.",
+  code:"models/trajectory_jepa.py · AuxKinematicHead"},
+ {id:"G4",n:"Text conditioning (two paths)",tag:"trainable",cls:"train",
+  shapes:[["resampler prefix","[B,16,1536]"],["text_flow x_t","[B,16,1536]"],["tgt = emb / emb_rms","[B,16,1536]"]],
+  bullets:["<b>Resampler (deployed):</b> 16 learned latents attend over the latent sequence; masked CE through the frozen LM teaches it what to say.",
+   "<b>text_flow:</b> rectified flow over K=16 real Qwen token embeddings at unit RMS; condition = pooled Ẑ + per-slot embedding so tokens keep order.",
+   "Padded slots keep the true pad embedding, so the flow learns an in-distribution value there instead of unconstrained noise."],
+  an:"Two ways to speak: rehearse the one best sentence (CE), or sample from everything a person might say (flow).",
+  code:"models/text_heads.py · PerceiverResampler / trajectory_jepa_text.forward"},
+ {id:"G5",n:"Frozen Qwen decoder",tag:"frozen ❄",cls:"frozen",
+  shapes:[["inputs_embeds","[B,16+L,1536]"],["generated","≤ 48 tokens"]],
+  bullets:["All 1.5 B parameters frozen; LoRA removed so it cannot memorise the 1,525 training utterances.",
+   "Layout is <code>[prefix][chat prompt]</code> in both training and generation; RMS-calibrated prefix, Japanese gate, greedy retry on empty output."],
+  an:"A fluent narrator who already knows Japanese and must be shown what was seen — never taught new words.",
+  code:"models/text_heads.py · generate_from_prefix"},
+ {id:"O1",n:"Closed-loop chunked rollout",tag:"inference",cls:"train",
+  shapes:[["chunk","H = 15 steps"],["context write-back","[B,30,1053]"]],
+  bullets:["Per chunk: re-encode the sliding context, solve the flow with a new seed, snap, emit.",
+   "<code>build_next_step_feature_vector</code> writes generated pos/vel/acc/eye/head-fwd/<b>head-pos</b>/fixation; eye origin rides the same Δhead; speech channels stay 0.",
+   "<code>feedback=False</code> gives the open-loop ablation (same context, new seeds)."],
+  an:"Proprioception: after each half-second of looking, the body knows where it now is, and the next decision starts from there.",
+  code:"models/trajectory_jepa.py · chunked_flow_rollout / advance_context_window"},
+ {id:"O2",n:"Metric-space reconstruction",tag:"output",cls:"data",
+  shapes:[["p_mm","p_norm·R + bbox_center"],["upright","(x, −z, y) once"]],
+  bullets:["Omitting <code>+ c</code> floats the whole path off the mesh by the vessel centre (~100 mm) — the source of the old 60–170 mm FDE artefact.",
+   "Feeds ADE/FDE @ 0.25/0.50/1.00 s, fixation F1, head path length and angular span."],
+  an:"Putting the drawing back on the real pot at real scale before anyone measures it.",
+  code:"training/eval_horizons.py · evaluate_model_on_records"},
+];
+document.getElementById("mainDiagram").innerHTML=mainSVG();
+document.getElementById("modules").innerHTML=META.map((m,i)=>`
+<details${i<2?" open":""}>
+  <summary><span class="num">${String(i+1).padStart(2,"0")}</span>${m.n}
+    <span class="tag ${m.cls}">${m.tag}</span></summary>
+  <div class="body">
+    <div class="cut">${cutSVG(m.id)}</div>
+    <table><tr><th>Tensor</th><th>Shape / value</th></tr>
+      ${m.shapes.map(s=>`<tr><td class="m">${esc(s[0])}</td><td class="m">${esc(s[1])}</td></tr>`).join("")}</table>
+    <ul>${m.bullets.map(b=>`<li>${b}</li>`).join("")}</ul>
+    <div class="analogy"><b>Like…</b> ${m.an}</div>
+    <p class="mono" style="color:var(--muted);margin:10px 0 0">${esc(m.code)}</p>
+  </div></details>`).join("");
+</script>
+</body>
+</html>

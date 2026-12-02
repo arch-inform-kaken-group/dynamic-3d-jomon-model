@@ -1750,6 +1750,11 @@ def _extract_model_utterances(
             out.append(s)
 
     _add(txt_head.get("generated_texts"))
+    for key, tag in (("texts_resampler", "resampler"), ("texts_flow", "flow")):
+        for s in (txt_head.get(key) or []):
+            s = str(s).strip()
+            if s:
+                _add(f"[{tag}] {s}")
     for cand in (
         txt_head.get("predicted_text"),
         txt_head.get("utterance"),
@@ -2160,7 +2165,12 @@ def _build_player_payload(
         else None
     )
 
-    anchor_pts = p_arr if (p_arr is not None and len(p_arr) > 0) else pts_arr
+    if p_arr is not None and len(p_arr) > 0:
+        anchor_pts = p_arr
+    elif n_len > 0:
+        anchor_pts = pts_arr
+    else:
+        anchor_pts = np.zeros((1, 3), dtype=np.float32)
     if len(anchor_pts) > 0:
         pts_centroid = 0.5 * (anchor_pts.min(axis=0) + anchor_pts.max(axis=0))
         pts_span = max(float(np.linalg.norm(anchor_pts - pts_centroid, axis=1).max()), 1e-3)
@@ -3568,21 +3578,23 @@ def render_gaze_progressive_3d_replay(
         verts=m_verts,
         faces=m_faces,
         vertex_colors=m_vcolors,
-        full_pts=gt_xyz if len(gt_xyz) == n_anim else ctx_xyz,
+        # FIX: Pass pred_xyz as full_pts so the "trail" logic uses model output
+        # Pass gt_xyz as surf_pts or ignore if not needed, but pred must be primary
+        full_pts=pred_xyz, 
         eye_orig_pts=eye_xyz,
         timestamps=ts_arr,
         speeds=speeds,
         ang_vels=np.zeros(n_anim, dtype=np.float32),
         fixations=fixations,
-        utterances=utterances,
-        audio_path=audio_path,
+        utterances=[], # Hide GT utterances for unconditioned view
+        audio_path="", # FORCE SILENCE
         win_mode="Time Window (s)",
         win_sec=1.5,
         win_pts=5,
         follow_pov=False,
         show_eye_ray=True,
         start_idx=0,
-        pred_pts=pred_xyz,
+        pred_pts=pred_xyz, # Redundant but safe
         surf_pts=surf_xyz,
         auto_play=False,
         compact_visitor_hud=False,
@@ -3620,7 +3632,7 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
     if not replay_root.exists():
         st.info(f"No replay bundles found at `{replay_root}`. Run `./scripts/run_all_train_eval_replay.sh` first.")
         return
-
+    
     candidates = []
     for p in sorted(replay_root.iterdir(), reverse=True):
         if not p.is_dir():
@@ -3629,10 +3641,11 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
         n_replays = len(list((p / "replays").glob("*.json"))) if (p / "replays").is_dir() else 0
         if has_manifest or n_replays > 0 or (p / "summary_table.json").exists():
             candidates.append((p, has_manifest, n_replays))
+            
     if not candidates:
         st.warning(f"No replay bundles found in `{replay_root}`.")
         return
-
+        
     name_to_label = {
         p.name: f"{p.name}  ·  {'✅ complete' if hm else f'⏳ in progress ({nr} replays)'}"
         for p, hm, nr in candidates
@@ -3640,12 +3653,11 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
     names = list(name_to_label.keys())
     if st.session_state.get("replay_bundle_choice") not in names:
         st.session_state["replay_bundle_choice"] = names[0]
-
+        
     c_sel, c_ref = st.columns([4, 1])
     with c_sel:
         chosen_name = st.selectbox(
-            "Replay Bundle",
-            names,
+            "Replay Bundle", names,
             format_func=lambda n: name_to_label[n],
             key="replay_bundle_choice",
         )
@@ -3654,53 +3666,85 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
         if st.button("🔄 Refresh", use_container_width=True, key="replay_refresh_btn"):
             st.cache_data.clear()
             st.rerun()
-
+            
     run_dir, has_manifest, _ = next(c for c in candidates if c[0].name == chosen_name)
     manifest_meta = _read_json_fast(run_dir / "manifest.json", {})
     if not has_manifest:
         st.info("⏳ Run in progress — click **Refresh** to load newly written replays.")
-
+        
     replay_files = sorted((run_dir / "replays").glob("*.json")) if (run_dir / "replays").is_dir() else []
-    combos = []
+    
+    # Parse combos including item indices if present (e.g., model__drop__roll__item_00)
+    available_items = []
+    base_combos_set = set()
     for f in replay_files:
-        parts = f.stem.split("__")
-        if len(parts) == 3:
-            combos.append((parts[0], parts[1], parts[2]))
-    if not combos:
+        stem = f.stem
+        parts = stem.split("__")
+        if len(parts) >= 3:
+            available_items.append(stem)
+            base_combos_set.add("__".join(parts[:3]))
+            
+    if not available_items:
         st.warning("No replay JSONs written yet.")
         return
 
-    sel1, sel2, sel3 = st.columns(3)
-    models = sorted({c[0] for c in combos})
+    base_combos = sorted(list(base_combos_set))
+    
+    # Selectors
+    sel1, sel2, sel3, sel4 = st.columns(4)
+    
     with sel1:
+        # Extract unique models
+        models = sorted(set(c.split("__")[0] for c in base_combos))
         chosen_model = st.selectbox("Model", models, index=0, key="replay_model")
-
-    drops = sorted({c[1] for c in combos if c[0] == chosen_model})
-    if st.session_state.get("replay_drop") not in drops:
-        st.session_state["replay_drop"] = drops[0]
+        
     with sel2:
+        # Extract unique dropout modes for selected model
+        drops = sorted(set(c.split("__")[1] for c in base_combos if c.startswith(chosen_model)))
+        if not drops: drops = ["no_dropout"] # Fallback
+        if st.session_state.get("replay_drop") not in drops:
+            st.session_state["replay_drop"] = drops[0]
         chosen_drop = st.selectbox("Dropout Mode", drops, key="replay_drop")
-
-    rolls = sorted({c[2] for c in combos if c[0] == chosen_model and c[1] == chosen_drop})
-    if st.session_state.get("replay_roll") not in rolls:
-        st.session_state["replay_roll"] = rolls[0]
+        
     with sel3:
+        # Extract unique rollout modes
+        rolls = sorted(set(c.split("__")[2] for c in base_combos if c.startswith(f"{chosen_model}__{chosen_drop}")))
+        if not rolls: rolls = ["autoregressive_rollout"] # Fallback
+        if st.session_state.get("replay_roll") not in rolls:
+            st.session_state["replay_roll"] = rolls[0]
         chosen_roll = st.selectbox("Rollout Mode", rolls, key="replay_roll")
+        
+    # Filter items for the selected base combo
+    selected_base_combo = f"{chosen_model}__{chosen_drop}__{chosen_roll}"
+    combo_items = [x for x in available_items if x.startswith(selected_base_combo)]
+    combo_items.sort(key=lambda x: int(x.split("__item_")[-1]) if "__item_" in x else 0)
+    
+    with sel4:
+        if not combo_items:
+            st.warning("No items for this combination.")
+            return
+            
+        sel_item = st.selectbox(
+            "Select Object / Item", 
+            combo_items, 
+            format_func=lambda x: x.replace(f"{selected_base_combo}__", "Item: ") if "__item_" in x else "Primary Item",
+            key="replay_item_select"
+        )
 
-    combo_id = f"{chosen_model}__{chosen_drop}__{chosen_roll}"
-    detail = _read_json_fast(run_dir / "replays" / f"{combo_id}.json", {})
+    # Load the specific selected item
+    detail = _read_json_fast(run_dir / "replays" / f"{sel_item}.json", {})
     if not detail:
-        st.warning(f"Replay JSON not found for `{combo_id}`.")
+        st.warning(f"Replay JSON not found for `{sel_item}`.")
         return
+        
+    # Use the specific item ID as the combo_id for downstream keys
+    combo_id = sel_item 
 
     tab_3d, tab_io, tab_5s, tab_bench, tab_steps = st.tabs([
-        "Model Output Replay",
-        "Input → Output Inspector",
-        "5s Snapshots",
-        "Benchmark Table",
-        "Step Telemetry",
+        "Model Output Replay", "Input → Output Inspector", "5s Snapshots",
+        "Benchmark Table", "Step Telemetry",
     ])
-
+    
     with tab_3d:
         mets = detail.get("metrics") or {}
         m1, m2, m3, m4 = st.columns(4)
@@ -3709,22 +3753,32 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
         m3.metric("ADE 0.50s (mm)", str(mets.get("ade_0.50s_mm", "N/A")))
         m4.metric("Session", str(detail.get("session_key", "N/A")))
 
-        audio_path = _resolve_replay_audio(
-            str(detail.get("session_key", "")), str(manifest_meta.get("version", "v1"))
-        )
+        # FIX: Force silence and hide GT utterances for unconditioned rollouts
+        is_unconditioned = str(detail.get("conditioning", "")).startswith("unconditioned") \
+                           or str(detail.get("rollout_mode", "")).endswith("rollout")
+        
+        if is_unconditioned:
+            safe_audio_path = ""
+            safe_utterances = []
+        else:
+            safe_audio_path = _resolve_replay_audio(
+                str(detail.get("session_key", "")), str(manifest_meta.get("version", "v1"))
+            )
+            safe_utterances = detail.get("utterances") or []
+
         render_gaze_progressive_3d_replay(
             replay_3d=detail.get("replay_3d") or {},
             combo_id=combo_id,
-            utterances=detail.get("utterances") or [],
+            utterances=safe_utterances,
             steps=detail.get("steps") or [],
             snapshots_5s=detail.get("snapshots_5s"),
             target_hz=float(detail.get("target_hz", 30.0)),
-            audio_path=audio_path,
+            audio_path=safe_audio_path,
             upright_z_up=True,
             key_salt="replay",
             detail=detail,
         )
-
+        
         with st.expander("Training & Model Metadata (Collapsed)", expanded=False):
             m_det = detail.get("model_details") or {}
             txt_head = detail.get("text_head") or {}
@@ -3736,26 +3790,27 @@ def render_full_replay_dashboard(replay_root: Path = Path("replay_bundles")) -> 
                 "weights_source": detail.get("weights_source", "N/A"),
                 "predicted_text": txt_head.get("predicted_text", "N/A"),
                 "generated_texts": txt_head.get("generated_texts") or [],
+                "generated_texts_with_ts": txt_head.get("generated_texts_with_ts") or [],
                 "text_cosine_similarity": txt_head.get("cosine_similarity"),
                 "hparams": m_det.get("hparams") or {},
             })
-
+            
     with tab_io:
         _render_full_io_inspector(detail=detail, combo_id=combo_id, key_salt="tab_io")
-
+        
     with tab_5s:
         snaps = detail.get("snapshots_5s")
         if snaps is None:
             snaps = ((detail.get("replay_3d") or {}).get("snapshots_5s")) or []
         _render_5s_snapshot_viewer(snaps, combo_id=combo_id, key_salt="tab5s")
-
+        
     with tab_bench:
         summary_rows = _read_json_fast(run_dir / "summary_table.json", [])
         if summary_rows:
             st.dataframe(pd.DataFrame(summary_rows), use_container_width=True)
         else:
             st.json(detail.get("metrics") or {})
-
+            
     with tab_steps:
         steps = detail.get("steps") or []
         if steps:

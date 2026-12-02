@@ -7,6 +7,8 @@ smoke_artifacts
 replay_bundles
 *:Zone.Identifier
 exports
+reports 
+diagram_assets
 
 # package management
 uv.lock
