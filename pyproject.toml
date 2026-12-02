@@ -27,4 +27,6 @@ dependencies = [
     "tqdm>=4.66.0",
     "google-genai>=3.6.1",
     "pydantic>=2.14.4",
+    "point-transformer-v3>=0.1.2",
+    "openpyxl>=3.1.5",
 ]
