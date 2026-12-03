@@ -83,7 +83,7 @@ uv run python scripts/export_replay_bundle.py \
 chmod +x scripts/run_all_train_eval_replay.sh
 MAX_INSTANCES=0 EPOCHS=5 ROLLOUT_SEC=30.0 uv run ./scripts/run_all_train_eval_replay.sh v1
 
-uv run ./scripts/generate_and_verify.py --checkpoint replay_bundles/20261202_170317/checkpoints/jepa_text__with_dropout_best.pt --num_pottery 8
+uv run ./scripts/generate_and_verify.py --checkpoint replay_bundles/20261203_194721/checkpoints/jepa_text__with_dropout_best.pt --num_pottery 8
 
 # 7. Launch Dashboard (Tab 1: 3D + transcript verification, Tab 2: EDA & folder audit, Tab 3: Reference, Tab 4: Smoke Test & Combinations)
 uv run python scripts/build_visitor_site.py --version v1 --out_dir visitor_site --workers 4
@@ -111,6 +111,6 @@ uv run python export_transcripts_and_audio.py \
 uv run python scripts/validate_dataset_windows.py --version v1 --split_by object --sample_mode spoken --num_samples 8
 
 uv run python scripts/render_diagram_assets.py \
-  --checkpoint replay_bundles/20261203_000301/checkpoints/jepa_text__with_dropout_best.pt \
+  --checkpoint replay_bundles/20261203_003246/checkpoints/jepa_text__no_dropout_best.pt \
   --version v1 --split_by object --rollout_sec 6.0 --n_flow_steps 16 \
   --out_dir diagram_assets

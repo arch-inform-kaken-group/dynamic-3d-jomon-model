@@ -1,7 +1,6 @@
 """Frozen Qwen decoder conditioned on JEPA latents. No LoRA, no byte fallback.
 Prefix order and RMS calibration are IDENTICAL in training and generation.
 """
-
 from typing import List, Optional, Tuple
 
 import torch
@@ -10,8 +9,13 @@ import torch.nn.functional as F
 
 from models.encoders import check_finite, check_tensor
 
+MAX_GEN_TOKENS = 32
+MIN_GEN_TOKENS = 4
+
 
 class PerceiverResampler(nn.Module):
+    """[B, T, D_in] latent tokens -> [B, K, D_out] prefix tokens in the SLM hidden space."""
+
     def __init__(self, in_dim: int, out_dim: int, num_latents: int = 16,
                  num_heads: int = 4, dropout: float = 0.1) -> None:
         super().__init__()
@@ -41,10 +45,21 @@ class PerceiverResampler(nn.Module):
 
 
 class PretrainedSLMTextHead(nn.Module):
-    def __init__(self, latent_dim: int = 64, model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
-                 num_latents: int = 16, num_heads: int = 4, max_text_len: int = 128,
-                 dropout: float = 0.1, use_lora: bool = False, lora_r: int = 16,
-                 lora_alpha: int = 32, default_prompt: Optional[str] = None) -> None:
+    """Frozen causal SLM. use_lora=True raises; load failures raise; empty output raises."""
+
+    def __init__(
+        self,
+        latent_dim: int = 64,
+        model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
+        num_latents: int = 16,
+        num_heads: int = 4,
+        max_text_len: int = 128,
+        dropout: float = 0.1,
+        use_lora: bool = False,
+        lora_r: int = 16,
+        lora_alpha: int = 32,
+        default_prompt: Optional[str] = None,
+    ) -> None:
         super().__init__()
         if use_lora:
             raise ValueError("LoRA has been removed; retrain with slm_use_lora=False.")
@@ -61,13 +76,16 @@ class PretrainedSLMTextHead(nn.Module):
             p.requires_grad = False
         self.lm.eval()
         self.lm_hidden = int(self.lm.config.hidden_size)
+
+        # Reference scale of real Qwen token embeddings.
         with torch.no_grad():
             w = self.lm.get_input_embeddings().weight.detach().float()
             self.emb_rms = float(w.pow(2).mean().sqrt().clamp(min=1e-6))
         self._scale_warned = False
+
         self.instruction = default_prompt or (
             "あなたは土器・土偶を観察している参加者の発話を予測します。"
-            "観察した感想を日本語の話し言葉で一文だけ述べてください。"
+            "観察した感想を日本語の話し言葉で述べてください。"
             "括弧・改行・見出し・記号・コード・日付・外国語は使わないでください。"
         )
         self.resampler = PerceiverResampler(latent_dim, self.lm_hidden, num_latents, num_heads, dropout)
@@ -105,6 +123,10 @@ class PretrainedSLMTextHead(nn.Module):
     def _has_japanese(s: str) -> bool:
         return any(("\u3040" <= ch <= "\u30ff") or ("\u4e00" <= ch <= "\u9fff") for ch in s)
 
+    # =====================================================================
+    # CRITICAL: The methods below MUST be indented inside PretrainedSLMTextHead
+    # =====================================================================
+
     def forward_loss(self, latent_tokens: torch.Tensor, texts: List[str],
                      has_speech_mask: Optional[torch.Tensor] = None) -> torch.Tensor:
         if len(texts) != latent_tokens.size(0):
@@ -131,7 +153,8 @@ class PretrainedSLMTextHead(nn.Module):
                              add_special_tokens=False, return_tensors="pt").to(self.lm_device())
         tok = self.lm.get_input_embeddings()(enc["input_ids"])
         p_cast = self._calibrate_prefix(p_act).to(device=tok.device, dtype=tok.dtype)
-        # layout: [PREFIX][PROMPT][TEXT]  — generation must match
+        
+        # layout: [PREFIX][PROMPT][TEXT]
         inputs_embeds = torch.cat([p_cast, tok], dim=1)
         mask = torch.cat([
             torch.ones((p_cast.size(0), p_cast.size(1)), device=tok.device, dtype=enc["attention_mask"].dtype),
@@ -159,7 +182,6 @@ class PretrainedSLMTextHead(nn.Module):
         dev, dt = self.lm_device(), self.lm_dtype()
         bsz = prefix_embeds.size(0)
         head, head_mask = self.build_prompt_embeds(bsz)
-
         raw_rms = float(prefix_embeds.detach().float().pow(2).mean().sqrt())
         p = self._calibrate_prefix(prefix_embeds.to(dev)).to(dtype=dt)
         if not torch.isfinite(p).all():
@@ -190,7 +212,7 @@ class PretrainedSLMTextHead(nn.Module):
 
         outs = _run(True, repetition_penalty)
         if any((not o) or (not self._has_japanese(o)) for o in outs):
-            outs = _run(False, 1.0)   # same model, same prefix — deterministic retry
+            outs = _run(False, 1.0)   # deterministic retry
         bad = [o for o in outs if not o or not self._has_japanese(o)]
         if bad:
             raise RuntimeError(f"SLM completion empty/non-Japanese after retry: {bad[0][:80]!r}")

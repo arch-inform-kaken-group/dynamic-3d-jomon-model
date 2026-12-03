@@ -1,7 +1,5 @@
-"""Strict Jōmon gaze dataset: e5 speech conditioning, foveated clouds, canonical normalization.
-Every manifest record MUST resolve (parquet + mesh npz + transcript json) or the run raises.
-"""
-
+"""Strict Jōmon gaze dataset: e5 speech conditioning, 1024-pt foveated clouds
+(128 global FPS + 896 foveal), canonical normalization. No fallbacks."""
 import hashlib
 import json
 import math
@@ -19,6 +17,8 @@ from config import KinematicsConfig
 from processing.metadata import normalize_vessel_id
 
 KIN_DIM = 27
+GLOBAL_PTS = 128
+FOVEAL_PTS = 896
 DEFAULT_E5_MODEL = "intfloat/multilingual-e5-large"
 
 
@@ -71,18 +71,13 @@ def _load_all_valid_records(cfg: KinematicsConfig) -> List[Dict[str, Any]]:
             raise FileNotFoundError(f"[{sk}] transcript missing: {tj} (run transcript sync first)")
         utts = _validate_transcript_utterances(json.loads(tj.read_text(encoding="utf-8")), sk)
         records.append({
-            "session_key": sk,
-            "session_folder": str(row.get("session_folder", "")),
-            "vessel_id": vessel_id,
-            "vessel_base_id": base,
+            "session_key": sk, "session_folder": str(row.get("session_folder", "")),
+            "vessel_id": vessel_id, "vessel_base_id": base,
             "artifact_type": str(row.get("artifact_type", "pottery")).lower(),
             "country": _infer_country(row),
-            "traj_parquet_path": str(tp),
-            "mesh_npz_path": str(npz),
-            "transcript_json_path": str(tj),
-            "utterances": utts,
-            "num_utterances": len(utts),
-            "has_utterances": bool(utts),
+            "traj_parquet_path": str(tp), "mesh_npz_path": str(npz),
+            "transcript_json_path": str(tj), "utterances": utts,
+            "num_utterances": len(utts), "has_utterances": bool(utts),
         })
     print(f"[dataset] Loaded ALL {len(records)} manifest records (strict, no skips).", flush=True)
     return records
@@ -219,15 +214,10 @@ class UtteranceEmbedder:
 
 
 def load_embedder_for_checkpoint(hparams: Dict[str, Any], cache_dir: Path) -> UtteranceEmbedder:
-    """Enforce one embedding space per checkpoint. Mismatch raises."""
     name = str(hparams.get("embedder_model", "") or "").strip()
     dim = int(hparams.get("speech_dim", 0) or 0)
     if not name:
-        raise KeyError(
-            f"Checkpoint lacks 'embedder_model' (speech_dim={dim}). The e5 space cannot be guessed.\n"
-            f"Repair: uv run python scripts/stamp_checkpoint_embedder.py --checkpoint <ckpt> "
-            f"--embedder_model <model used in training>"
-        )
+        raise KeyError(f"Checkpoint lacks 'embedder_model' (speech_dim={dim}). Retrain or stamp it.")
     if dim <= 0:
         raise KeyError("Checkpoint lacks 'speech_dim'.")
     emb = UtteranceEmbedder(model_name=name, cache_dir=Path(cache_dir))
@@ -237,7 +227,6 @@ def load_embedder_for_checkpoint(hparams: Dict[str, Any], cache_dir: Path) -> Ut
 
 
 def strip_speech_conditioning(batch: Dict[str, Any]) -> Dict[str, Any]:
-    """Unconditioned input = exact zeros (identical to training speech dropout)."""
     out = dict(batch)
     ctx = out["ctx_x"].clone()
     if ctx.size(-1) > KIN_DIM:
@@ -273,7 +262,6 @@ def _resample_session_30hz(df: pd.DataFrame, target_hz: float = 30.0) -> Dict[st
     for a, b in [("proj_x", "x_smooth"), ("proj_y", "y_smooth"), ("proj_z", "z_smooth")]:
         if a not in df.columns and b not in df.columns:
             raise KeyError(f"trajectory needs '{a}' or '{b}'")
-
     ts = df["timestamp"].to_numpy(np.float64)
     dt = 1.0 / target_hz
     n = max(2, int(math.floor((ts[-1] - ts[0]) * target_hz)) + 1)
@@ -322,7 +310,7 @@ def _resample_session_30hz(df: pd.DataFrame, target_hz: float = 30.0) -> Dict[st
 class JomonGazeSequenceDataset(Dataset):
     def __init__(self, records: List[Dict[str, Any]], embedder: UtteranceEmbedder,
                  target_hz: float = 30.0, context_sec: float = 1.0, horizon_sec: float = 0.5,
-                 stride_sec: float = 0.5, global_pts: int = 128, foveal_pts: int = 128,
+                 stride_sec: float = 0.5, global_pts: int = GLOBAL_PTS, foveal_pts: int = FOVEAL_PTS,
                  foveal_radius_mm: float = 30.0, spatial_sigma_mm: float = 1.5,
                  decay_tau_sec: float = 1.0, speech_dropout_prob: float = 0.5,
                  is_train: bool = True, seed: int = 42, cloud_cache_size: int = 2048) -> None:
@@ -507,8 +495,8 @@ class JomonGazeSequenceDataset(Dataset):
             "fut_head_fwd": torch.from_numpy(sess["head_fwd"][fs]),
             "fut_fixation": torch.from_numpy(sess["is_fixation"][fs, 0]),
             "last_ctx_pos_norm": torch.from_numpy(sess["pos_norm"][mid - 1]),
-            "cloud_feats": torch.from_numpy(cloud),
-            "log_gaze_bias": torch.from_numpy(bias),
+            "cloud_feats": torch.from_numpy(cloud),          # [1024, 10]
+            "log_gaze_bias": torch.from_numpy(bias),         # [1024]
             "mesh_points_norm": torch.from_numpy(mesh["points_norm"]),
             "vessel_radius_mm": torch.tensor(sess["vessel_radius_mm"], dtype=torch.float32),
             "bbox_center": torch.from_numpy(sess["bbox_center"]),

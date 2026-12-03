@@ -1,7 +1,8 @@
-"""Surface-grounded Trajectory-JEPA + conditional flow matching. GRU-free.
-Owns ALL flow machinery. Head pose is a predicted, fed-back state.
+"""Surface-grounded Trajectory-JEPA.
+Flow samples LOCAL direction deltas (6-D: delta_eye | delta_head_fwd) anchored to the
+last observed eye/head directions; head pose is a bounded tanh-delta cumsum; gaze hits
+come from a differentiable ray-march onto the mesh. Misses are penalised.
 """
-
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import torch
@@ -14,14 +15,33 @@ from models.encoders import (
     check_batch,
     check_finite,
     check_tensor,
-    snap_to_surface_cloud,
+    raycast_to_mesh,
 )
 
 __all__ = [
-    "FlowMatchingHead", "solve_flow", "flow_x1_estimate", "AuxKinematicHead",
-    "build_next_step_feature_vector", "advance_context_window", "chunked_flow_rollout",
-    "SurfaceGroundedTrajectoryJEPA", "compute_vicreg_loss",
+    "STATE_DIM", "R_HIT", "DIR_NOISE_SCALE", "HEAD_STEP_MAX",
+    "FlowMatchingHead", "solve_flow", "smooth_noise", "flow_x1_estimate",
+    "AuxKinematicHead", "build_next_step_feature_vector", "advance_context_window",
+    "chunked_flow_rollout", "SurfaceGroundedTrajectoryJEPA", "compute_vicreg_loss",
 ]
+
+STATE_DIM = 6           # delta_eye(3) + delta_head_fwd(3); head_pos is NOT flowed
+R_HIT = 0.06            # canonical hit radius for the miss penalty
+DIR_NOISE_SCALE = 0.35  # sample NEARBY directions, not the whole sphere
+HEAD_STEP_MAX = 0.03    # canonical head step cap per 30 Hz tick (~6 mm @ R=200)
+
+
+def smooth_noise(bsz: int, tlen: int, dim: int, device, ctrl: int = 4,
+                 jitter: float = 0.15, generator: Optional[torch.Generator] = None) -> torch.Tensor:
+    """Temporally correlated noise: interp of `ctrl` control points + small jitter."""
+    g = torch.randn(bsz, ctrl, dim, generator=generator)
+    idx = torch.linspace(0, ctrl - 1, tlen)
+    lo = idx.floor().long().clamp(max=ctrl - 1)
+    hi = (lo + 1).clamp(max=ctrl - 1)
+    w = (idx - lo.float()).view(1, tlen, 1)
+    base = g[:, lo] * (1 - w) + g[:, hi] * w
+    out = base + jitter * torch.randn(bsz, tlen, dim, generator=generator)
+    return out.to(device)
 
 
 class FlowMatchingHead(nn.Module):
@@ -47,9 +67,7 @@ class FlowMatchingHead(nn.Module):
             t = t.unsqueeze(-1)
         check_tensor("flow.t", t, 3, 1)
         dev, dt = self.net[0].weight.device, self.net[0].weight.dtype
-        x = x.to(device=dev, dtype=dt)
-        cond = cond.to(device=dev, dtype=dt)
-        t = t.to(device=dev, dtype=dt)
+        x, cond, t = x.to(dev).to(dt), cond.to(dev).to(dt), t.to(dev).to(dt)
         te = self.time_mlp(t)
         if te.size(1) == 1:
             te = te.expand(-1, x.size(1), -1)
@@ -60,16 +78,19 @@ class FlowMatchingHead(nn.Module):
         return out
 
 
-def solve_flow(head: FlowMatchingHead, cond: torch.Tensor, out_dim: int,
-               n_flow_steps: int, seed: int) -> torch.Tensor:
+def solve_flow(head: FlowMatchingHead, cond: torch.Tensor, out_dim: int, n_flow_steps: int,
+               seed: int, noise_scale: float = 1.0, smooth: bool = True, ctrl: int = 4) -> torch.Tensor:
     if n_flow_steps < 1:
         raise ValueError("n_flow_steps must be >= 1")
     check_tensor("solve_flow.cond", cond, 3)
-    dt = next(head.parameters()).dtype
-    dev = next(head.parameters()).device
+    dt, dev = next(head.parameters()).dtype, next(head.parameters()).device
     bsz, tlen, _ = cond.shape
     g = torch.Generator().manual_seed(int(seed))
-    x = torch.randn(bsz, tlen, out_dim, generator=g, dtype=torch.float32).to(device=dev, dtype=dt)
+    if smooth:
+        x = noise_scale * smooth_noise(bsz, tlen, out_dim, dev, ctrl=ctrl, generator=g)
+    else:
+        x = noise_scale * torch.randn(bsz, tlen, out_dim, generator=g).to(dev)
+    x = x.to(dtype=dt)
     c = cond.to(device=dev, dtype=dt)
     h = 1.0 / n_flow_steps
     for i in range(n_flow_steps):
@@ -88,52 +109,43 @@ def flow_x1_estimate(head: FlowMatchingHead, x_t: torch.Tensor, t: torch.Tensor,
 
 
 class AuxKinematicHead(nn.Module):
-    """Eye/head direction, HEAD POSITION (residual), fixation.
-    Gaze positions come ONLY from the flow field; head position is generated here.
-    """
+    """Bounded head translation + fixation. Head pose is a tanh-limited cumsum of
+    per-step deltas anchored at the last observed head position (no flow noise)."""
 
     def __init__(self, d_model: int) -> None:
         super().__init__()
-        self.eye_dir_head = nn.Linear(d_model, 3)
-        self.head_fwd_head = nn.Linear(d_model, 3)
-        self.head_pos_head = nn.Linear(d_model, 3)
+        self.head_delta_head = nn.Linear(d_model, 3)
         self.fixation_head = nn.Linear(d_model, 1)
 
     def forward(self, lat: torch.Tensor, last_head_pos_norm: torch.Tensor) -> Dict[str, torch.Tensor]:
         check_tensor("aux.lat", lat, 3)
         check_tensor("aux.last_head", last_head_pos_norm, 2, 3)
-        delta = self.head_pos_head(lat)
+        delta = HEAD_STEP_MAX * torch.tanh(self.head_delta_head(lat))
         head_pos = last_head_pos_norm.unsqueeze(1) + torch.cumsum(delta, dim=1)
-        return {
-            "eye_dir": F.normalize(self.eye_dir_head(lat), dim=-1, eps=1e-8),
-            "head_fwd": F.normalize(self.head_fwd_head(lat), dim=-1, eps=1e-8),
-            "head_pos_norm": head_pos,
-            "fix_logits": self.fixation_head(lat).squeeze(-1),
-        }
+        return {"head_pos_norm": head_pos, "fix_logits": self.fixation_head(lat).squeeze(-1)}
 
 
-def build_next_step_feature_vector(prev_step_feat: torch.Tensor, snapped_pos_norm: torch.Tensor,
+def build_next_step_feature_vector(prev_step_feat: torch.Tensor, gaze_hit_norm: torch.Tensor,
                                    prev_pos_norm: torch.Tensor, prev_vel_norm: torch.Tensor,
                                    eye_dir: torch.Tensor, head_fwd: torch.Tensor,
                                    head_pos_norm: torch.Tensor, fix_prob: torch.Tensor,
                                    dt: float) -> torch.Tensor:
-    """Closed-loop frame. Head position is WRITTEN (not carried); eye origin rides with the head."""
     check_tensor("prev_step_feat", prev_step_feat, 2)
     if prev_step_feat.size(-1) < 27:
         raise ValueError(f"prev_step_feat needs >=27 channels, got {prev_step_feat.size(-1)}")
     if dt <= 0:
         raise ValueError("dt must be > 0")
     nf = torch.zeros_like(prev_step_feat)
-    vel = (snapped_pos_norm - prev_pos_norm) / dt
+    vel = (gaze_hit_norm - prev_pos_norm) / dt
     acc = (vel - prev_vel_norm) / dt
-    head_delta = head_pos_norm - prev_step_feat[:, 18:21]
-    nf[:, 0:3] = snapped_pos_norm
+    eye_in_head = prev_step_feat[:, 12:15] - prev_step_feat[:, 18:21]
+    nf[:, 0:3] = gaze_hit_norm
     nf[:, 3:6] = prev_step_feat[:, 3:6]
     nf[:, 6:9] = vel
     nf[:, 9:12] = acc
-    nf[:, 12:15] = prev_step_feat[:, 12:15] + head_delta   # anatomical eye-head offset preserved
+    nf[:, 12:15] = head_pos_norm + eye_in_head
     nf[:, 15:18] = eye_dir
-    nf[:, 18:21] = head_pos_norm                           # GENERATED head position
+    nf[:, 18:21] = head_pos_norm
     nf[:, 21:24] = head_fwd
     nf[:, 24:25] = vel.norm(dim=-1, keepdim=True)
     nf[:, 25:26] = prev_step_feat[:, 25:26]
@@ -141,29 +153,29 @@ def build_next_step_feature_vector(prev_step_feat: torch.Tensor, snapped_pos_nor
     return nf
 
 
-_build_next_step_feature_vector = build_next_step_feature_vector  # back-compat alias
+_build_next_step_feature_vector = build_next_step_feature_vector
 
 
-def advance_context_window(ctx_window: torch.Tensor, snapped: torch.Tensor, eye: torch.Tensor,
+def advance_context_window(ctx_window: torch.Tensor, hit: torch.Tensor, eye: torch.Tensor,
                            head: torch.Tensor, head_pos: torch.Tensor,
                            fix_prob: torch.Tensor, dt: float) -> torch.Tensor:
     w = ctx_window
-    cur_pos = w[:, -1, 0:3].clone()
-    cur_vel = w[:, -1, 6:9].clone()
-    for j in range(snapped.size(1)):
+    cur_pos, cur_vel = w[:, -1, 0:3].clone(), w[:, -1, 6:9].clone()
+    for j in range(hit.size(1)):
         nxt = build_next_step_feature_vector(
-            w[:, -1, :], snapped[:, j], cur_pos, cur_vel,
-            eye[:, j], head[:, j], head_pos[:, j], fix_prob[:, j], dt,
-        )
+            w[:, -1, :], hit[:, j], cur_pos, cur_vel,
+            eye[:, j], head[:, j], head_pos[:, j], fix_prob[:, j], dt)
         w = torch.cat([w[:, 1:, :], nxt.unsqueeze(1)], dim=1)
-        cur_vel = (snapped[:, j] - cur_pos) / dt
-        cur_pos = snapped[:, j]
+        cur_vel = (hit[:, j] - cur_pos) / dt
+        cur_pos = hit[:, j]
     return w
 
 
 def chunked_flow_rollout(model: nn.Module, batch: Dict[str, Any], steps: int, dt: float,
                          n_flow_steps: int, seed: int, feedback: bool = True,
-                         on_chunk: Optional[Callable[[torch.Tensor, int], None]] = None) -> Dict[str, Any]:
+                         on_chunk: Optional[Callable[[torch.Tensor, torch.Tensor, int], None]] = None,
+                         ) -> Dict[str, Any]:
+    """on_chunk contract: on_chunk(lat_chunk, surface_desc, start_step)."""
     check_batch(batch, ("ctx_x", "cloud_feats", "log_gaze_bias", "mesh_points_norm"))
     if steps < 1:
         raise ValueError("steps must be >= 1")
@@ -176,49 +188,37 @@ def chunked_flow_rollout(model: nn.Module, batch: Dict[str, Any], steps: int, dt
     check_finite("rollout.mesh", mesh)
 
     surf_tokens, _ = model.surface_enc(cloud, bias)
+    desc = model._surface_desc(surf_tokens, bias)          # static per window
     horizon = int(model.horizon_len)
-    raw_l: List[torch.Tensor] = []
-    snap_l: List[torch.Tensor] = []
-    eye_l: List[torch.Tensor] = []
-    head_l: List[torch.Tensor] = []
-    hp_l: List[torch.Tensor] = []
-    fix_l: List[torch.Tensor] = []
-    lat_l: List[torch.Tensor] = []
+    hit_l, eye_l, head_l, hp_l, miss_l, mind_l, fix_l, lat_l = [], [], [], [], [], [], [], []
     done, c = 0, 0
     while done < steps:
-        raw, snapped, aux, lat = model._chunk(ctx, surf_tokens, bias, mesh, seed + 1000 * c)
+        hit, miss, mind, ed, hf, hp, aux, lat = model._chunk(ctx, surf_tokens, bias, mesh, seed + 1000 * c)
         take = min(horizon, steps - done)
-        raw_l.append(raw[:, :take])
-        snap_l.append(snapped[:, :take])
-        eye_l.append(aux["eye_dir"][:, :take])
-        head_l.append(aux["head_fwd"][:, :take])
-        hp_l.append(aux["head_pos_norm"][:, :take])
-        fix_l.append(aux["fix_logits"][:, :take])
-        lat_l.append(lat[:, :take])
+        hit_l.append(hit[:, :take]); miss_l.append(miss[:, :take]); mind_l.append(mind[:, :take])
+        eye_l.append(ed[:, :take]); head_l.append(hf[:, :take]); hp_l.append(hp[:, :take])
+        fix_l.append(aux["fix_logits"][:, :take]); lat_l.append(lat[:, :take])
         if on_chunk is not None:
-            on_chunk(lat[:, :take], done)
+            on_chunk(lat[:, :take], desc, done)
         if feedback:
             ctx = advance_context_window(
-                ctx, snapped[:, :take], aux["eye_dir"][:, :take], aux["head_fwd"][:, :take],
-                aux["head_pos_norm"][:, :take], torch.sigmoid(aux["fix_logits"][:, :take]), dt,
-            )
+                ctx, hit[:, :take], ed[:, :take], hf[:, :take], hp[:, :take],
+                torch.sigmoid(aux["fix_logits"][:, :take]), dt)
         done += take
         c += 1
 
     lat_all = torch.cat(lat_l, dim=1)
+    hit_all = torch.cat(hit_l, dim=1)
     out = {
-        "raw_pos_norm": torch.cat(raw_l, dim=1),
-        "snapped_pos_norm": torch.cat(snap_l, dim=1),
-        "eye_dir": torch.cat(eye_l, dim=1),
-        "head_fwd": torch.cat(head_l, dim=1),
-        "head_pos_norm": torch.cat(hp_l, dim=1),
-        "fix_logits": torch.cat(fix_l, dim=1),
-        "pred_latents": lat_all,
-        "future_latents": lat_all,
+        "gaze_hit_norm": hit_all, "snapped_pos_norm": hit_all, "raw_pos_norm": hit_all,
+        "miss_prob": torch.cat(miss_l, 1), "ray_min_dist": torch.cat(mind_l, 1),
+        "eye_dir": torch.cat(eye_l, 1), "head_fwd": torch.cat(head_l, 1),
+        "head_pos_norm": torch.cat(hp_l, 1), "fix_logits": torch.cat(fix_l, 1),
+        "pred_latents": lat_all, "future_latents": lat_all, "surface_desc": desc,
         "pred_speech_emb": F.normalize(model.speech_align_head(lat_all.mean(dim=1)), dim=-1, eps=1e-8),
-        "rollout_backend": "flow_matching",
+        "rollout_backend": "raycast_flow_matching",
     }
-    for k in ("raw_pos_norm", "snapped_pos_norm", "head_pos_norm", "fix_logits", "pred_speech_emb"):
+    for k in ("gaze_hit_norm", "head_pos_norm", "fix_logits", "pred_speech_emb", "miss_prob"):
         check_finite(f"rollout.{k}", out[k])
     return out
 
@@ -251,17 +251,12 @@ class SurfaceGroundedTrajectoryJEPA(nn.Module):
                  ptv3_backbone: str = "ptv3_sonata", use_ptv3: bool = True,
                  n_flow_steps: int = 16) -> None:
         super().__init__()
-        self.horizon_len = horizon_len
-        self.context_len = context_len
-        self.d_model = d_model
-        self.ema_decay = ema_decay
-        self.ctx_input_dim = ctx_input_dim
-        self.kin_dim = kin_dim
-        self.speech_dim = speech_dim
-        self.n_flow_steps = n_flow_steps
+        self.horizon_len, self.context_len, self.d_model, self.ema_decay = horizon_len, context_len, d_model, ema_decay
+        self.ctx_input_dim, self.speech_dim, self.n_flow_steps = ctx_input_dim, speech_dim, n_flow_steps
 
-        self.surface_enc = FoveatedSurfaceEncoder(10, d_model, n_heads, dropout,
-                                                  ptv3_backbone=ptv3_backbone, use_ptv3=use_ptv3)
+        self.surface_enc = FoveatedSurfaceEncoder(
+            in_feat_dim=10, d_model=d_model, n_heads=n_heads, dropout=dropout,
+            gaze_bias_scale=0.5, ptv3_backbone=ptv3_backbone, use_ptv3=use_ptv3)
         self.context_encoder = _StepContextEncoder(ctx_input_dim, context_len, d_model, n_heads, dropout)
         self.target_encoder = _StepContextEncoder(ctx_input_dim, context_len, d_model, n_heads, dropout)
         self.target_encoder.load_state_dict(self.context_encoder.state_dict())
@@ -269,19 +264,19 @@ class SurfaceGroundedTrajectoryJEPA(nn.Module):
             p.requires_grad_(False)
         self.target_encoder.eval()
 
+        self.slot_emb = nn.Parameter(torch.randn(1, horizon_len, d_model) * 0.02)
         self.global_shape_proj = nn.Sequential(nn.Linear(d_model, d_model), nn.LayerNorm(d_model), nn.GELU())
+        self.desc_proj = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, d_model))
         self.horizon_queries = nn.Parameter(torch.randn(1, horizon_len, d_model) * 0.02)
         self.lat_attn = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
-        self.lat_norm1 = nn.LayerNorm(d_model)
+        self.lat_norm1, self.lat_norm2 = nn.LayerNorm(d_model), nn.LayerNorm(d_model)
         self.lat_ffn = nn.Sequential(
-            nn.Linear(d_model, d_model * 2), nn.GELU(), nn.Dropout(dropout), nn.Linear(d_model * 2, d_model)
-        )
-        self.lat_norm2 = nn.LayerNorm(d_model)
-        self.traj_flow = FlowMatchingHead(3, d_model * 2, d_model * 2)
+            nn.Linear(d_model, d_model * 2), nn.GELU(), nn.Dropout(dropout), nn.Linear(d_model * 2, d_model))
+        # cond = [lat+slot (64) | global shape (64) | last eye_dir (3) | last head_fwd (3)] = 134
+        self.traj_flow = FlowMatchingHead(STATE_DIM, d_model * 2 + 6, d_model * 2)
         self.aux_head = AuxKinematicHead(d_model)
         self.speech_align_head = nn.Sequential(
-            nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, speech_dim)
-        )
+            nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, speech_dim))
 
     def train(self, mode: bool = True):
         super().train(mode)
@@ -291,6 +286,11 @@ class SurfaceGroundedTrajectoryJEPA(nn.Module):
     def set_ptv3_trainable(self, trainable: bool) -> None:
         self.surface_enc.set_ptv3_trainable(trainable)
 
+    def _surface_desc(self, surf_tokens: torch.Tensor, log_gaze_bias: torch.Tensor) -> torch.Tensor:
+        w = F.softmax(log_gaze_bias / 0.5, dim=-1)
+        pool = torch.bmm(w.unsqueeze(1), surf_tokens).squeeze(1)
+        return self.desc_proj(pool).unsqueeze(1)
+
     @torch.no_grad()
     def update_ema_target(self) -> None:
         for po, pt in zip(self.context_encoder.parameters(), self.target_encoder.parameters()):
@@ -299,63 +299,99 @@ class SurfaceGroundedTrajectoryJEPA(nn.Module):
             bt.data.copy_(bo.data)
 
     def _predict_latents(self, ctx_latents: torch.Tensor) -> torch.Tensor:
-        q = self.horizon_queries.expand(ctx_latents.size(0), -1, -1)
+        q = (self.horizon_queries + self.slot_emb).expand(ctx_latents.size(0), -1, -1)
         a, _ = self.lat_attn(q, ctx_latents, ctx_latents, need_weights=False)
         q = self.lat_norm1(q + a)
         return self.lat_norm2(q + self.lat_ffn(q))
 
-    def _condition(self, pred_latents: torch.Tensor, surf_tokens: torch.Tensor) -> torch.Tensor:
+    def _condition(self, lat: torch.Tensor, surf_tokens: torch.Tensor,
+                   last_eye: torch.Tensor, last_hf: torch.Tensor) -> torch.Tensor:
         gs = self.global_shape_proj(surf_tokens.mean(dim=1))
-        return torch.cat([pred_latents, gs.unsqueeze(1).expand(-1, pred_latents.size(1), -1)], dim=-1)
+        b, h, _ = lat.shape
+        return torch.cat([
+            lat + self.slot_emb,
+            gs.unsqueeze(1).expand(b, h, self.d_model),
+            last_eye.unsqueeze(1).expand(b, h, 3),
+            last_hf.unsqueeze(1).expand(b, h, 3),
+        ], dim=-1)
+
+    @staticmethod
+    def _split_dirs(state: torch.Tensor, last_eye: torch.Tensor, last_hf: torch.Tensor):
+        ed = F.normalize(last_eye.unsqueeze(1) + state[..., 0:3], dim=-1, eps=1e-8)
+        hf = F.normalize(last_hf.unsqueeze(1) + state[..., 3:6], dim=-1, eps=1e-8)
+        return ed, hf
+
+    def _raycast(self, ed: torch.Tensor, hp: torch.Tensor, eye_in_head: torch.Tensor,
+                 mesh: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        b, h, _ = ed.shape
+        origins = (hp + eye_in_head.unsqueeze(1)).reshape(-1, 3)
+        bidx = torch.arange(b, device=ed.device).repeat_interleave(h)
+        hit, miss, mind = raycast_to_mesh(origins, ed.reshape(-1, 3), mesh, bidx, r_hit=R_HIT)
+        return hit.view(b, h, 3), miss.view(b, h, 1), mind.view(b, h)
 
     def _chunk(self, ctx_window: torch.Tensor, surf_tokens: torch.Tensor, bias: torch.Tensor,
                mesh: torch.Tensor, seed: int):
         lat = self._predict_latents(self.context_encoder(ctx_window, surf_tokens, bias))
-        cond = self._condition(lat, surf_tokens)
-        raw = solve_flow(self.traj_flow, cond, 3, self.n_flow_steps, seed)
+        last_eye = ctx_window[:, -1, 15:18]
+        last_hf = ctx_window[:, -1, 21:24]
         last_head = ctx_window[:, -1, 18:21]
-        return raw, snap_to_surface_cloud(raw, mesh), self.aux_head(lat, last_head), lat
+        cond = self._condition(lat, surf_tokens, last_eye, last_hf)
+        state = solve_flow(self.traj_flow, cond, STATE_DIM, self.n_flow_steps, seed,
+                           noise_scale=DIR_NOISE_SCALE, smooth=True)
+        ed, hf = self._split_dirs(state, last_eye, last_hf)
+        aux = self.aux_head(lat, last_head)
+        hp = aux["head_pos_norm"]
+        eye_in_head = ctx_window[:, -1, 12:15] - last_head
+        hit, miss, mind = self._raycast(ed, hp, eye_in_head, mesh)
+        return hit, miss, mind, ed, hf, hp, aux, lat
 
     def forward(self, batch: Dict[str, torch.Tensor]) -> Dict[str, Any]:
         check_batch(batch, ("ctx_x", "ctx_kin", "cloud_feats", "log_gaze_bias", "mesh_points_norm",
-                            "fut_pos_norm", "fut_kin"))
+                            "fut_pos_norm", "fut_kin", "fut_eye_dir", "fut_head_fwd"))
         dev = next(self.parameters()).device
         ctx = batch["ctx_x"].to(dev)
         check_finite("ctx_x", ctx)
         surf, _ = self.surface_enc(batch["cloud_feats"].to(dev), batch["log_gaze_bias"].to(dev))
         lat = self._predict_latents(self.context_encoder(ctx, surf, batch["log_gaze_bias"].to(dev)))
-        cond = self._condition(lat, surf)
 
-        gt = batch["fut_pos_norm"].to(dev)
-        check_finite("fut_pos_norm", gt)
-        if gt.shape[1] != self.horizon_len:
-            raise ValueError(f"fut horizon {gt.shape[1]} != model horizon {self.horizon_len}")
+        ck = batch["ctx_kin"].to(dev)
+        last_eye, last_hf, last_head = ck[:, -1, 15:18], ck[:, -1, 21:24], ck[:, -1, 18:21]
+        cond = self._condition(lat, surf, last_eye, last_hf)
 
-        t = torch.rand(gt.size(0), 1, 1, device=dev)
-        noise = torch.randn_like(gt)
-        x_t = (1 - t) * noise + t * gt
+        gt_delta = torch.cat([
+            batch["fut_eye_dir"].to(dev) - last_eye.unsqueeze(1),
+            batch["fut_head_fwd"].to(dev) - last_hf.unsqueeze(1),
+        ], dim=-1)
+        t = torch.rand(gt_delta.size(0), 1, 1, device=dev)
+        noise = DIR_NOISE_SCALE * smooth_noise(gt_delta.size(0), gt_delta.size(1), STATE_DIM, dev)
+        x_t = (1 - t) * noise + t * gt_delta
         v = self.traj_flow(x_t, t, cond)
         x1 = flow_x1_estimate(self.traj_flow, x_t, t, cond)
+        ed, hf = self._split_dirs(x1, last_eye, last_hf)
 
-        last_head = batch["ctx_kin"].to(dev)[:, -1, 18:21]
+        aux = self.aux_head(lat, last_head)
+        hp = aux["head_pos_norm"]
+        eye_in_head = ck[:, -1, 12:15] - last_head
+        hit, miss, mind = self._raycast(ed, hp, eye_in_head, batch["mesh_points_norm"].to(dev))
+
         out: Dict[str, Any] = {
-            "raw_pos_norm": x1,
-            "snapped_pos_norm": snap_to_surface_cloud(x1, batch["mesh_points_norm"].to(dev)),
-            "pred_latents": lat,
-            "future_latents": lat,
-            "traj_flow_loss": F.mse_loss(v.to(torch.float32), gt - noise),
+            "raw_state": x1,
+            "gaze_hit_norm": hit, "snapped_pos_norm": hit, "raw_pos_norm": hit,
+            "miss_prob": miss, "ray_min_dist": mind,
+            "eye_dir": ed, "head_fwd": hf, "head_pos_norm": hp,
+            "pred_latents": lat, "future_latents": lat,
+            "surface_desc": self._surface_desc(surf, batch["log_gaze_bias"].to(dev)),
+            "traj_flow_loss": F.mse_loss(v.to(torch.float32), gt_delta - noise),
             "pred_speech_emb": F.normalize(self.speech_align_head(lat.mean(1)), dim=-1, eps=1e-8),
         }
-        out.update(self.aux_head(lat, last_head))
-
+        out["fix_logits"] = aux["fix_logits"]
         with torch.no_grad():
             fk = batch["fut_kin"].to(dev)
             if fk.size(-1) < self.ctx_input_dim:
                 fk = torch.cat([fk, torch.zeros((*fk.shape[:-1], self.ctx_input_dim - fk.size(-1)),
                                                 device=dev, dtype=fk.dtype)], -1)
             out["target_latents"] = self.target_encoder(
-                fk[..., : self.ctx_input_dim], surf, batch["log_gaze_bias"].to(dev)
-            )
+                fk[..., : self.ctx_input_dim], surf, batch["log_gaze_bias"].to(dev))
         return out
 
     @torch.no_grad()
@@ -376,8 +412,8 @@ def compute_vicreg_loss(z_pred: torch.Tensor, z_target: torch.Tensor, sim_coeff:
     sim = F.smooth_l1_loss(zp, zt, beta=0.5)
     sp = torch.sqrt(zp.var(dim=0, unbiased=False) + 1e-4)
     st = torch.sqrt(zt.var(dim=0, unbiased=False) + 1e-4)
-    var_p = F.relu(std_target - sp).mean()          # gradient flows here
-    var_t = F.relu(std_target - st).mean()          # detached: monitor only
+    var_p = F.relu(std_target - sp).mean()
+    var_t = F.relu(std_target - st).mean()
     var = 0.5 * (var_p + var_t)
     n, d = zp.shape
     if n > 1:
@@ -387,6 +423,5 @@ def compute_vicreg_loss(z_pred: torch.Tensor, z_target: torch.Tensor, sim_coeff:
     else:
         cov_loss = torch.zeros((), device=zp.device)
     total = sim_coeff * sim + std_coeff * var + cov_coeff * cov_loss
-    return {"jepa_total": total, "jepa_smooth_l1": sim, "vicreg_var": var,
-            "vicreg_var_pred": var_p.detach(), "vicreg_var_tgt": var_t.detach(),
-            "vicreg_cov": cov_loss}
+    return {"jepa_total": total, "jepa_smooth_l1": sim, "vicreg_var": var, "vicreg_cov": cov_loss,
+            "vicreg_var_pred": var_p.detach(), "vicreg_var_tgt": var_t.detach()}
