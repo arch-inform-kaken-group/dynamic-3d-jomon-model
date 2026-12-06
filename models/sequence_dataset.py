@@ -1,5 +1,6 @@
 """Strict Jōmon gaze dataset: e5 speech conditioning, 1024-pt foveated clouds
-(128 global FPS + 896 foveal), canonical normalization. No fallbacks."""
+(128 global FPS + 896 foveal), canonical normalization, plus a NEXT-window foveal
+point-cloud target for the Gaussian foveation objective. No fallbacks."""
 import hashlib
 import json
 import math
@@ -19,6 +20,7 @@ from processing.metadata import normalize_vessel_id
 KIN_DIM = 27
 GLOBAL_PTS = 128
 FOVEAL_PTS = 896
+FOVEA_TARGET_PTS = 256          # samples of the NEXT foveated cloud used as NLL targets
 DEFAULT_E5_MODEL = "intfloat/multilingual-e5-large"
 
 
@@ -180,7 +182,7 @@ class UtteranceEmbedder:
 
     def _get_model(self):
         if self._st is None:
-            from sentence_transformers import SentenceTransformer  # errors propagate
+            from sentence_transformers import SentenceTransformer
             self._st = SentenceTransformer(self.model_name, device=self.device)
             self.embed_dim = int(self._st.get_sentence_embedding_dimension())
         return self._st
@@ -440,6 +442,23 @@ class JomonGazeSequenceDataset(Dataset):
         sw = np.exp(-((pts[:, None, :] - ctx_pos_mm[None]) ** 2).sum(-1) / (2 * self.spatial_sigma_mm ** 2))
         return feats, np.log(sw @ tw + 1e-6).astype(np.float32)
 
+    def _future_foveal_pos(self, mesh, fut_pos_mm, n: int = FOVEA_TARGET_PTS) -> np.ndarray:
+        """Samples of the NEXT foveated cloud: surface points around the FUTURE gaze anchors."""
+        kd: cKDTree = mesh["kdtree_mm"]
+        cand: Set[int] = set()
+        for lst in kd.query_ball_point(fut_pos_mm[:: max(1, len(fut_pos_mm) // 8)], r=self.foveal_radius_mm):
+            cand.update(lst)
+        if len(cand) >= n:
+            idx = self.rng.choice(np.fromiter(cand, np.int64, len(cand)), n, replace=False)
+        elif cand:
+            ca = np.fromiter(cand, np.int64, len(cand))
+            idx = np.concatenate([ca, self.rng.choice(ca, n - len(ca), replace=True)])
+        else:
+            _, nn = kd.query(fut_pos_mm[-1], k=min(n, len(mesh["points_mm"])))
+            nn = np.atleast_1d(nn).astype(np.int64)
+            idx = self.rng.choice(nn, n, replace=len(nn) < n)
+        return mesh["points_norm"][idx].astype(np.float32)
+
     def _window_text(self, sess, fut_slice) -> str:
         ft = sess["timestamp"][fut_slice]
         lo, hi = float(ft[0]), float(ft[-1])
@@ -480,6 +499,7 @@ class JomonGazeSequenceDataset(Dataset):
                 while len(self._cloud_cache) > self.cloud_cache_size:
                     self._cloud_cache.popitem(last=False)
 
+        fut_foveal = self._future_foveal_pos(mesh, sess["pos_mm"][fs])
         utt = self._window_text(sess, fs)
         has_mask = bool(np.max(sess["speaking_mask"][fs]) > 0.5)
         tgt = (sess["speech_emb"][fs][int(np.where(sess["speaking_mask"][fs, 0] > 0.5)[0][0])]
@@ -495,9 +515,11 @@ class JomonGazeSequenceDataset(Dataset):
             "fut_head_fwd": torch.from_numpy(sess["head_fwd"][fs]),
             "fut_fixation": torch.from_numpy(sess["is_fixation"][fs, 0]),
             "last_ctx_pos_norm": torch.from_numpy(sess["pos_norm"][mid - 1]),
-            "cloud_feats": torch.from_numpy(cloud),          # [1024, 10]
-            "log_gaze_bias": torch.from_numpy(bias),         # [1024]
+            "cloud_feats": torch.from_numpy(cloud),
+            "log_gaze_bias": torch.from_numpy(bias),
             "mesh_points_norm": torch.from_numpy(mesh["points_norm"]),
+            "mesh_normals": torch.from_numpy(mesh["normals"]),
+            "fut_foveal_pos_norm": torch.from_numpy(fut_foveal),
             "vessel_radius_mm": torch.tensor(sess["vessel_radius_mm"], dtype=torch.float32),
             "bbox_center": torch.from_numpy(sess["bbox_center"]),
             "has_speech_target": torch.tensor(float(bool(utt) or has_mask), dtype=torch.float32),
@@ -511,6 +533,7 @@ class JomonGazeSequenceDataset(Dataset):
 def collate_gaze_windows(batch: List[Dict[str, Any]]) -> Dict[str, Any]:
     keys = ["ctx_x", "ctx_kin", "fut_kin", "fut_pos_norm", "fut_pos_mm", "fut_eye_dir", "fut_head_fwd",
             "fut_fixation", "last_ctx_pos_norm", "cloud_feats", "log_gaze_bias", "mesh_points_norm",
+            "mesh_normals", "fut_foveal_pos_norm",
             "vessel_radius_mm", "bbox_center", "has_speech_target", "target_speech_emb"]
     out: Dict[str, Any] = {}
     for k in keys:

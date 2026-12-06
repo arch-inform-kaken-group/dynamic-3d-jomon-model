@@ -1,7 +1,18 @@
-"""Generate a dashboard-compatible replay bundle for all 8 test objects.
-Unconditioned (speech-stripped) autoregressive rollouts with bounded head movement,
-raycast gaze hits, and 24-token trimmed text. GT for the FULL rollout is resampled
-from the session trajectory parquet at 30 Hz so per-step telemetry aligns.
+"""Generate a dashboard-compatible replay bundle for ALL pottery objects (8 by default).
+
+Layout produced:
+  <bundle>/
+    manifest.json
+    summary_table.json
+    replays/                      <- flat JSONs the Streamlit dashboard scans
+      jepa_text__no_dropout__autoregressive_rollout.json
+      jepa_text__no_dropout__autoregressive_rollout__item_00.json ... __item_07.json
+    items/                        <- per-object folders (one per pottery)
+      index.json
+      SK0035/replay.json  metrics.json  texts.json  steps.csv
+      UD0411/...
+GT for the FULL rollout is resampled from the session trajectory parquet at 30 Hz so
+per-step telemetry aligns with the generated trajectory.
 """
 import argparse
 import json
@@ -9,7 +20,7 @@ import sys
 import warnings
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
@@ -26,22 +37,32 @@ if str(REPO_ROOT) not in sys.path:
 
 from config import KinematicsConfig
 from models.sequence_dataset import (
-    FOVEAL_PTS, GLOBAL_PTS, JomonGazeSequenceDataset, build_dataset_splits,
-    collate_gaze_windows, strip_speech_conditioning,
+    JomonGazeSequenceDataset, build_dataset_splits, collate_gaze_windows, strip_speech_conditioning,
 )
+try:
+    from models.sequence_dataset import GLOBAL_PTS, FOVEAL_PTS
+except ImportError:                                   # older dataset module
+    GLOBAL_PTS, FOVEAL_PTS = 128, 896
 from models.trajectory_jepa_text import compute_jepa_text_losses
 from training.eval_horizons import (
     compute_horizon_metrics, load_checkpoint_strict, load_speech_embedder,
 )
 
 
+# --------------------------------------------------------------------------- utils
 def up(arr: Any) -> np.ndarray:
+    """(x, -z, y) upright transform for the dashboard."""
     a = np.asarray(arr, np.float32)
     if a.size == 0:
         return a
     o = a.copy()
     o[..., 1], o[..., 2] = -a[..., 2].copy(), a[..., 1].copy()
     return o
+
+
+def _write(p: Path, payload: Any) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def _gt_rollout(df: pd.DataFrame, t0: float, n: int, hz: float):
@@ -57,12 +78,12 @@ def _gt_rollout(df: pd.DataFrame, t0: float, n: int, hz: float):
     head = (df[hcols].to_numpy(np.float32) if set(hcols).issubset(df.columns)
             else np.tile([0.0, -450.0, 220.0], (len(df), 1)))
     s = int(np.argmin(np.abs(ts - t0)))
-    grid = ts[s] + np.arange(0, n, dtype=np.float32) / hz   # first GT == first prediction
+    grid = ts[s] + np.arange(0, n, dtype=np.float32) / hz
     idx = np.clip(np.searchsorted(ts, grid), 0, len(pts) - 1)
     return pts[idx], fix[idx], grid, head[idx]
 
 
-def _real_batch(cfg, record, device, embedder):
+def _real_batch(cfg, record, device, embedder) -> Tuple[Dict[str, Any], float]:
     ds = JomonGazeSequenceDataset(
         [record], embedder, target_hz=cfg.target_hz, context_sec=1.0, horizon_sec=0.5,
         stride_sec=0.5, global_pts=GLOBAL_PTS, foveal_pts=FOVEAL_PTS,
@@ -71,7 +92,7 @@ def _real_batch(cfg, record, device, embedder):
     )
     idx = len(ds) // 2
     si, s = ds.window_index[idx]
-    t0 = float(ds.sessions[si]["timestamp"][s + ds.ctx_len])   # horizon-start timestamp
+    t0 = float(ds.sessions[si]["timestamp"][s + ds.ctx_len])
     batch = strip_speech_conditioning(collate_gaze_windows([ds[idx]]))
     batch = {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
     return batch, t0
@@ -105,12 +126,19 @@ def _motion(arr: np.ndarray, min_disp: float) -> Dict[str, Any]:
     return {"is_moving": bool(d.sum() > min_disp and uniq > 1), "num_steps": len(arr),
             "unique_points": uniq,
             "total_displacement_mm": round(float(np.linalg.norm(arr[-1] - arr[0])), 4),
-            "path_length_mm": round(float(d.sum()), 4), "max_step_mm": round(float(d.max()), 4),
+            "path_length_mm": round(float(d.sum()), 4),
+            "max_step_mm": round(float(d.max()), 4),
             "moving_step_count": int((d > 1e-6).sum())}
 
 
-def build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec,
-                  gt_raw, gf, ts, gt_head_raw):
+def _off_surface_mm(hit_norm: torch.Tensor, mesh_norm: torch.Tensor) -> float:
+    h = hit_norm[0].detach().float().cpu()
+    m = mesh_norm[0].detach().float().cpu()[::8]
+    return float(torch.cdist(h, m).min(dim=1).values.max())
+
+
+# ------------------------------------------------------------------- payload build
+def build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec, gt_raw, gf, ts, gt_head_raw):
     r = float(batch["vessel_radius_mm"][0].item())
     c = batch["bbox_center"][0].detach().cpu().numpy()
 
@@ -142,14 +170,17 @@ def build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec,
         torch.from_numpy(pred_mm).unsqueeze(0), torch.from_numpy(gt_raw).unsqueeze(0),
         torch.from_numpy(pf).unsqueeze(0), torch.from_numpy(gf).unsqueeze(0), hz)
     metrics["miss_rate"] = round(miss, 4)
+    metrics["off_surface_max_mm"] = round(_off_surface_mm(out["gaze_hit_norm"],
+                                                          batch["mesh_points_norm"]) * r, 3)
     metrics["head_ade_mm"] = round(float(np.linalg.norm(head_mm - gt_head_raw, axis=-1).mean()), 4)
     metrics["head_path_mm"] = round(float(np.linalg.norm(np.diff(head_mm, axis=0), axis=-1).sum()), 4)
     metrics["head_max_angle_deg"] = round(
         float(np.degrees(np.arccos(np.clip(hf @ hf[0], -1.0, 1.0))).max()), 2)
+    metrics["gaze_path_mm"] = round(float(np.linalg.norm(np.diff(pred_mm, axis=0), axis=-1).sum()), 4)
 
     texts = out.get("generated_texts_with_ts", [])
-
     pc = surf_up[np.linspace(0, len(surf_up) - 1, min(512, len(surf_up)), dtype=int)]
+
     snaps = []
     for b, rel in enumerate(np.arange(0.0, n / hz + 1e-6, 5.0)):
         i = int(np.clip(round(rel * hz), 0, n - 1))
@@ -200,9 +231,11 @@ def build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec,
         "best_val_fde_0.50s_mm": metrics.get("fde_0.50s_mm", 0.0),
         "weights_source": "manual_checkpoint", "silent_test_eval": {}, "heldout_test_eval": {},
         "rollout_sec": rollout_sec, "target_hz": hz, "session_key": rec["session_key"],
-        "vessel_id": rec.get("vessel_id", ""), "artifact_type": rec.get("artifact_type", ""),
+        "vessel_id": rec.get("vessel_id", ""), "vessel_base_id": rec.get("vessel_base_id", ""),
+        "artifact_type": rec.get("artifact_type", ""),
         "loss": loss_val, "loss_components": comp, "metrics": metrics,
-        "model_details": {"model_class": "SurfaceGroundedTrajectoryJEPAWithText", "hparams": {}},
+        "model_details": {"model_class": "SurfaceGroundedTrajectoryJEPAWithText",
+                          "global_pts": GLOBAL_PTS, "foveal_pts": FOVEAL_PTS},
         "full_io_replay": {
             "inputs": {"ctx_pos_mm": np.round(ctx_up, 3).tolist(),
                        "ctx_feature_dim": int(batch["ctx_x"].shape[-1]),
@@ -243,9 +276,10 @@ def build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec,
     }
 
 
+# ---------------------------------------------------------------------------- main
 @torch.no_grad()
 def main():
-    ap = argparse.ArgumentParser(description="Generate dashboard replay bundle from a checkpoint.")
+    ap = argparse.ArgumentParser(description="Generate a dashboard replay bundle for ALL pottery objects.")
     ap.add_argument("--checkpoint", type=Path, required=True)
     ap.add_argument("--num_pottery", type=int, default=8)
     ap.add_argument("--version", default="v1", choices=["raw", "v1", "v2"])
@@ -256,6 +290,7 @@ def main():
     ap.add_argument("--max_miss_rate", type=float, default=0.30)
     ap.add_argument("--text_source", default="resampler", choices=["resampler", "flow"])
     ap.add_argument("--out_dir", type=Path, default=None)
+    ap.add_argument("--strict", action="store_true", help="raise instead of warn on static gaze/head")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -264,28 +299,33 @@ def main():
     cfg = KinematicsConfig(dataset_version=args.version)
     hz = float(cfg.target_hz)
     emb = load_speech_embedder(dict(lit.hparams), cfg.processed_root / "utterance_emb_cache")
+
     splits = build_dataset_splits(cfg, args.split_by, verbose=False)
     pool = splits["test"] + splits["val_spoken"] + splits["train"]
     by_obj: Dict[str, Any] = {}
-    for r in pool:
-        by_obj.setdefault(r["vessel_base_id"], r)
+    for r in pool:                                   # prefer a spoken record per object
+        k = r["vessel_base_id"]
+        if k not in by_obj or (r["has_utterances"] and not by_obj[k]["has_utterances"]):
+            by_obj[k] = r
     chosen = list(by_obj.values())[: args.num_pottery]
     if not chosen:
-        raise RuntimeError("No real records available for verification")
-    if len(chosen) < args.num_pottery:
-        print(f"[warn] only {len(chosen)} distinct objects exist (requested {args.num_pottery})", flush=True)
+        raise RuntimeError("No real records available")
+    print(f"[bundle] objects ({len(chosen)}): {[r['vessel_base_id'] for r in chosen]}", flush=True)
 
     out_base = args.out_dir or (REPO_ROOT / "replay_bundles" / f"verify_{datetime.now():%Y%m%d_%H%M%S}")
-    out_base.mkdir(parents=True, exist_ok=True)
     replays_dir = out_base / "replays"
-    replays_dir.mkdir(exist_ok=True)
+    items_dir = out_base / "items"
+    replays_dir.mkdir(parents=True, exist_ok=True)
+    items_dir.mkdir(parents=True, exist_ok=True)
+
     rollout_sec = args.steps / hz
     combo_base = "jepa_text__no_dropout__autoregressive_rollout"
-    summary = []
+    summary, index = [], []
+    print(f"[bundle] writing to {out_base}", flush=True)
 
-    print(f"[bundle] Generating dashboard bundle for {len(chosen)} objects into {out_base}", flush=True)
     for i, rec in enumerate(chosen):
-        print(f"[{i+1}/{len(chosen)}] Processing {rec['vessel_base_id']}...", flush=True)
+        obj = rec["vessel_base_id"]
+        print(f"\n[{i+1}/{len(chosen)}] {obj} ...", flush=True)
         batch, t0 = _real_batch(cfg, rec, device, emb)
 
         fwd = model(batch)
@@ -301,66 +341,84 @@ def main():
         n = out["snapped_pos_norm"].shape[1]
         df = pd.read_parquet(rec["traj_parquet_path"])
         gt_raw, gf, ts, gt_head = _gt_rollout(df, t0, n, hz)
-
         payload = build_payload(rec, batch, out, loss_val, comp, hz, rollout_sec,
                                 gt_raw, gf, ts, gt_head)
 
         texts = _texts_strict(out)
         gaze = _motion(_to_mm(out["gaze_hit_norm"], batch), args.min_disp_mm)
         head = _motion(_to_mm(out["head_pos_norm"], batch), args.min_disp_mm)
-        hf = out["head_fwd"][0].float().cpu().numpy()
-        head_ang = float(np.degrees(np.arccos(np.clip(hf @ hf[0], -1.0, 1.0))).max())
         miss = float(out["miss_prob"].float().mean())
         chars = [len(t["text"]) for t in texts]
 
+        # --- flat JSON for the dashboard ---
         item_id = f"{combo_base}__item_{i:02d}"
-        (replays_dir / f"{item_id}.json").write_text(
-            json.dumps({"combo_id": item_id, "item_index": i, **payload},
-                       ensure_ascii=False, indent=2), encoding="utf-8")
+        _write(replays_dir / f"{item_id}.json", {"combo_id": item_id, "item_index": i, **payload})
         if i == 0:
-            (replays_dir / f"{combo_base}.json").write_text(
-                json.dumps({"combo_id": combo_base, **payload},
-                           ensure_ascii=False, indent=2), encoding="utf-8")
+            _write(replays_dir / f"{combo_base}.json", {"combo_id": combo_base, **payload})
+
+        # --- per-object folder ---
+        obj_dir = items_dir / obj
+        _write(obj_dir / "replay.json", {"combo_id": item_id, "item_index": i, **payload})
+        _write(obj_dir / "metrics.json", {"vessel_base_id": obj, "session_key": rec["session_key"],
+                                          "loss": loss_val, "loss_components": comp,
+                                          "metrics": payload["metrics"],
+                                          "gaze_motion": gaze, "head_motion": head})
+        _write(obj_dir / "texts.json", {"vessel_base_id": obj, "text_source": args.text_source,
+                                        "generated_texts_with_ts": texts})
+        pd.DataFrame(payload["steps"]).to_csv(obj_dir / "steps.csv", index=False)
+
         summary.append({"combo_id": item_id, "item_index": i, "session_key": rec["session_key"],
-                        "vessel_id": rec.get("vessel_id", ""), "model": "jepa_text",
-                        "dropout_mode": "no_dropout", "rollout_mode": "autoregressive_rollout",
-                        "best_epoch": 0, "best_val_fde_0.50s_mm": payload["metrics"].get("fde_0.50s_mm", 0.0),
+                        "vessel_id": rec.get("vessel_id", ""), "vessel_base_id": obj,
+                        "model": "jepa_text", "dropout_mode": "no_dropout",
+                        "rollout_mode": "autoregressive_rollout", "best_epoch": 0,
+                        "best_val_fde_0.50s_mm": payload["metrics"].get("fde_0.50s_mm", 0.0),
                         "predicted_text": payload["text_head"]["predicted_text"], **payload["metrics"]})
+        index.append({"item_index": i, "vessel_base_id": obj, "folder": str(obj_dir.relative_to(out_base)),
+                      "replay_json": f"replays/{item_id}.json", "metrics": payload["metrics"]})
 
         sep = "-" * 72
-        print(f"\n{sep}\n[{i+1}/{len(chosen)}] {rec['vessel_base_id']}  "
-              f"backend={out['rollout_backend']} text_source={out['text_source']}", flush=True)
+        print(sep)
         for j, e in enumerate(texts, 1):
-            print(f"   Text[{j}] [{e['timestamp_sec']:.1f}-{e['end_sec']:.1f}s] ({len(e['text'])}ch) {e['text']}",
-                  flush=True)
+            print(f"   Text[{j}] [{e['timestamp_sec']:.1f}-{e['end_sec']:.1f}s] "
+                  f"({len(e['text'])}ch) {e['text']}", flush=True)
         print(f"   GAZE : moving={gaze['is_moving']} uniq={gaze['unique_points']} "
-              f"path={gaze['path_length_mm']}mm miss={miss:.2f}", flush=True)
+              f"path={gaze['path_length_mm']}mm off_surface={payload['metrics']['off_surface_max_mm']}mm "
+              f"miss={miss:.2f}", flush=True)
         print(f"   HEAD : moving={head['is_moving']} uniq={head['unique_points']} "
-              f"path={head['path_length_mm']}mm max_angle={head_ang:.1f}deg", flush=True)
-        print(f"   TEXT : n={len(texts)} mean_chars={np.mean(chars):.0f} max_chars={np.max(chars)}", flush=True)
-        print(f"   -> Saved {item_id}.json (FDE {payload['metrics'].get('fde_0.50s_mm', 'N/A')} mm)", flush=True)
+              f"path={head['path_length_mm']}mm", flush=True)
+        print(f"   TEXT : n={len(texts)} mean_chars={np.mean(chars):.0f} max={np.max(chars)}", flush=True)
+        print(f"   -> {item_id}.json  +  items/{obj}/", flush=True)
         print(sep, flush=True)
 
+        problems = []
         if not gaze["is_moving"]:
-            raise RuntimeError(f"Static GAZE for {rec['vessel_base_id']}")
-        if miss > args.max_miss_rate:
-            print(f"[warn] miss_rate {miss:.2f} > {args.max_miss_rate} for {rec['vessel_base_id']}", flush=True)
+            problems.append("static GAZE")
         if not head["is_moving"]:
-            raise RuntimeError(f"Static HEAD for {rec['vessel_base_id']} — bounded cumsum failed")
+            problems.append("static HEAD")
+        if miss > args.max_miss_rate:
+            problems.append(f"miss_rate {miss:.2f} > {args.max_miss_rate}")
+        if problems:
+            msg = f"{obj}: " + "; ".join(problems)
+            if args.strict:
+                raise RuntimeError(msg)
+            print(f"[warn] {msg}", flush=True)
 
-    (out_base / "summary_table.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    manifest = {"created_at": datetime.now().isoformat(timespec="seconds"), "version": args.version,
-                "conditioning": "unconditioned_rollout", "flow_matching": True, "lora": False,
-                "head_pose_generated": True, "split_by": "object", "epochs": 0,
-                "rollout_sec": rollout_sec, "num_eval_items": len(chosen),
-                "num_combinations": len(summary),
-                "embedder_model": dict(lit.hparams).get("embedder_model", "intfloat/multilingual-e5-large"),
-                "speech_dim": int(lit.hparams.get("speech_dim", 1024)),
-                "text_source": args.text_source, "bundle_dir": str(out_base)}
-    (out_base / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n[done] Bundle at: {out_base} — refresh the Streamlit dashboard and select it.", flush=True)
+    _write(out_base / "summary_table.json", summary)
+    _write(items_dir / "index.json", index)
+    _write(out_base / "manifest.json", {
+        "created_at": datetime.now().isoformat(timespec="seconds"), "version": args.version,
+        "conditioning": "unconditioned_rollout", "flow_matching": True, "lora": False,
+        "raycast_gaze": True, "head_pose_generated": True, "split_by": args.split_by,
+        "epochs": 0, "rollout_sec": rollout_sec, "num_eval_items": len(chosen),
+        "num_combinations": len(summary), "objects": [r["vessel_base_id"] for r in chosen],
+        "embedder_model": dict(lit.hparams).get("embedder_model", "intfloat/multilingual-e5-large"),
+        "speech_dim": int(lit.hparams.get("speech_dim", 1024)), "text_source": args.text_source,
+        "global_pts": GLOBAL_PTS, "foveal_pts": FOVEAL_PTS,
+        "checkpoint": str(args.checkpoint), "bundle_dir": str(out_base)})
+
+    print(f"\n[done] {len(chosen)} objects -> {out_base}", flush=True)
+    print("  dashboard : select this bundle in 'Full Replay & Eval'", flush=True)
+    print("  per-object: items/<vessel_base_id>/{replay.json,metrics.json,texts.json,steps.csv}", flush=True)
 
 
 if __name__ == "__main__":

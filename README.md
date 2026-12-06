@@ -111,6 +111,12 @@ uv run python export_transcripts_and_audio.py \
 uv run python scripts/validate_dataset_windows.py --version v1 --split_by object --sample_mode spoken --num_samples 8
 
 uv run python scripts/render_diagram_assets.py \
-  --checkpoint replay_bundles/20261203_003246/checkpoints/jepa_text__no_dropout_best.pt \
+  --checkpoint replay_bundles/20261205_145545/checkpoints/jepa_text__with_dropout_best.pt \
   --version v1 --split_by object --rollout_sec 6.0 --n_flow_steps 16 \
-  --out_dir diagram_assets
+  --out_dir diagram_assets --num_pottery 8
+
+uv run python scripts/generate_and_verify.py \
+  --checkpoint replay_bundles/20261205_145545/checkpoints/jepa_text__with_dropout_best.pt \
+  --num_pottery 8 --steps 1800 --split_by object
+
+python3 -m http.server 8080 --bind 127.0.0.1

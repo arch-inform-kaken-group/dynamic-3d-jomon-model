@@ -251,6 +251,42 @@
       .view-card { height: 340px; }
       .tx-panel { height: 320px; }
     }
+    @media (max-width: 900px){
+    /* one column: POV → Controllable → waveform → utterances → filters */
+    .page{display:flex;flex-direction:column;gap:10px}
+    .page .main-grid,
+    .page .left-col,
+    .page .views-pair{display:contents}
+
+    .page .header{order:0}
+    .page .views-pair > .view-card:nth-child(1){order:1}   /* POV View */
+    .page .views-pair > .view-card:nth-child(2){order:2}   /* Controllable View */
+    .page .media-card{order:3}                             /* voice waveform + timeline */
+    .page .tx-panel{order:4}                               /* utterances */
+    .page .controls-bar{order:5}                           /* filter dropdowns last */
+
+    .page .view-card,
+    .page .media-card,
+    .page .tx-panel,
+    .page .controls-bar{min-width:0;width:auto}
+
+    /* floor only — never overrides an existing definite height */
+    .page .canvas-mount{min-height:300px}
+
+    .page .controls-bar{grid-template-columns:1fr 1fr}
+    .page .view-toolbar{flex-wrap:wrap}
+    .page .hud-row{flex-wrap:wrap}
+    .page .gain-box{flex:1 1 auto}
+
+    .page .tx-panel{position:static;top:auto;max-height:none}
+    .page #tx_list{max-height:44vh}
+  }
+
+  @media (max-width: 560px){
+    .page .controls-bar{grid-template-columns:1fr}
+    .page .canvas-mount{min-height:260px}
+    .page #tx_list{max-height:40vh}
+  }
   </style>
 </head>
 <body>

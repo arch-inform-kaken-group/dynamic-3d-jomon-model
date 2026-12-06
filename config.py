@@ -44,7 +44,7 @@ class KinematicsConfig:
         "IN0009(5)", "NM0154(42)", "SK0003(58)", "TJ0005(64)", "UD0302(78)", "UD0411(83)"])
     dogu_ids: List[str] = field(default_factory=lambda: ["NZ0001(90)", "SK0035(91)"])
     expected_artifacts_per_session: int = 8
-    val_vessel_ids: List[str] = field(default_factory=lambda: ["UD0411(83)", "SK0035(91)"])
+    val_vessel_ids: List[str] = field(default_factory=lambda: ["UD0411(83)", "SK0035(91)",])
 
     hololens_2_spatial_error_mm: float = 1.5
     ray_miss_threshold_mm: float = 5.0

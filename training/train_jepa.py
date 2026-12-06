@@ -97,7 +97,8 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
 
     @torch.no_grad()
     def _probe_impl(self, b: Dict[str, Any], tag: str) -> None:
-        model, bb = self.model, self.model.backbone
+        model = self.model
+        bb = getattr(model, "backbone", model)
         R = b["vessel_radius_mm"].view(-1, 1, 1).float()
         C = b["bbox_center"].unsqueeze(1).float()
         bsz = b["ctx_x"].size(0)
@@ -108,12 +109,19 @@ class GazeTrajectoryLightningModule(pl.LightningModule):
         lat_std, D, live = float(dim_std.mean()), lat.size(-1), int((dim_std > 0.1).sum())
 
         surf, _ = bb.surface_enc(b["cloud_feats"], b["log_gaze_bias"])
-        hit_a = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], b["mesh_points_norm"], 1234)[0]
-        hit_b = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], b["mesh_points_norm"], 9999)[0]
+        
+        mesh_pts = b["mesh_points_norm"]
+        mesh_nrms = b["mesh_normals"]
+        hit_a = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], mesh_pts, mesh_nrms, 1234)[0]
+        hit_b = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], mesh_pts, mesh_nrms, 9999)[0]
+
         noise_gap = float(((hit_a - hit_b).norm(dim=-1) * R.squeeze(-1)).mean())
 
-        roll = model.rollout_autoregressive(b, steps=self.probe_rollout_steps, dt=1.0 / self.target_hz,
-                                            generate_text=False, n_flow_steps=self.probe_flow_steps, seed=7)
+        roll = model.rollout_autoregressive(
+            b, steps=self.probe_rollout_steps, dt=1.0 / self.target_hz,
+            generate_text=False, n_flow_steps=self.probe_flow_steps, seed=7,
+        )
+        
         snap_mm = (roll["snapped_pos_norm"].float() * R + C).cpu().numpy()
         head_mm = (roll["head_pos_norm"].float() * R + C).cpu().numpy()
         miss = float(roll["miss_prob"].float().mean())

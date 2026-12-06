@@ -1,4 +1,4 @@
-"""JEPA + raycast flow-matching + K-token text flow with frozen Qwen.
+"""JEPA + raycast flow + Gaussian-mixture foveation objective + K-token text flow (frozen Qwen).
 LOSS = compute_jepa_text_losses(). GENERATION = rollout_autoregressive() + text_heads.
 on_chunk contract: (lat_chunk, surface_desc, start_step)."""
 from typing import Any, Dict, List, Optional, Tuple
@@ -20,13 +20,37 @@ def _ang_rad(pred: torch.Tensor, gt: torch.Tensor) -> torch.Tensor:
     return torch.acos(cos)
 
 
+def compute_foveation_loss(mu: torch.Tensor, logstd: torch.Tensor, target: torch.Tensor,
+                           cover_weight: float = 0.5, sigma_reg: float = 0.01
+                           ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    """Gaussian-mixture NLL of the NEXT foveated cloud under the predicted distribution.
+
+    Sample-tolerant: a target point scores well if ANY component covers it (logsumexp),
+    so different random foveal samples of the same region do not inflate the loss.
+    A coverage term keeps every component near the cloud; a sigma regulariser stops
+    the mixture from cheating by inflating variance.
+    """
+    sigma = logstd.exp()                                   # (B,G,1), already bounded
+    sig2 = (sigma * sigma).squeeze(-1)                     # (B,G)
+    diff = target.unsqueeze(2) - mu.unsqueeze(1)           # (B,M,G,3)
+    d2 = (diff * diff).sum(-1) / sig2.unsqueeze(1)         # (B,M,G)
+    logp = -0.5 * d2 - logstd.sum(-1).unsqueeze(1)         # (B,M,G)
+    nll = -torch.logsumexp(logp, dim=-1).mean()            # scalar
+    dm = ((mu.unsqueeze(2) - target.unsqueeze(1)) ** 2).sum(-1)   # (B,G,M)
+    cover = dm.min(-1).values.mean()
+    reg = sigma.mean()
+    total = nll + cover_weight * cover + sigma_reg * reg
+    return total, {"fovea_nll": nll.detach(), "fovea_cover": cover.detach(),
+                   "fovea_sigma": reg.detach()}
+
+
 class SurfaceGroundedTrajectoryJEPAWithText(nn.Module):
     def __init__(self, ctx_input_dim: int, kin_dim: int = 27, speech_dim: int = 1024,
                  horizon_len: int = 15, context_len: int = 30, d_model: int = 64,
                  n_heads: int = 4, dropout: float = 0.1, ema_decay: float = 0.996,
                  ptv3_backbone: str = "ptv3_sonata", use_ptv3: bool = True,
                  n_flow_steps: int = 16, slm_model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
-                 slm_use_lora: bool = False, max_text_len: int = 96,
+                 slm_use_lora: bool = False, max_text_len: int = 256,
                  num_text_latents: int = 16) -> None:
         super().__init__()
         if slm_use_lora:
@@ -118,7 +142,7 @@ class SurfaceGroundedTrajectoryJEPAWithText(nn.Module):
                                top_p: float = 0.9, seed: int = 0, feedback: bool = True,
                                text_source: str = "resampler",
                                save_both_texts: bool = True) -> Dict[str, Any]:
-        check_batch(batch, ("ctx_x", "cloud_feats", "log_gaze_bias", "mesh_points_norm"))
+        check_batch(batch, ("ctx_x", "cloud_feats", "log_gaze_bias", "mesh_points_norm", "mesh_normals"))
         if text_source not in ("resampler", "flow"):
             raise ValueError(f"text_source must be 'resampler' or 'flow', got {text_source!r}")
         n_steps = int(steps or self.horizon_len)
@@ -184,6 +208,7 @@ def compute_jepa_text_losses(
     pos_weight: float = 2.0, dir_weight: float = 2.0, fix_weight: float = 0.5,
     jepa_weight: float = 0.3, speech_weight: float = 0.2, text_weight: float = 1.0,
     flow_weight: float = 5.0, head_pos_weight: float = 2.0, miss_weight: float = 3.0,
+    fovea_weight: float = 1.0,
 ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
     check_batch(batch, ("fut_pos_norm", "fut_kin", "fut_eye_dir", "fut_head_fwd", "fut_fixation"))
     for k in ("gaze_hit_norm", "eye_dir", "head_fwd", "head_pos_norm", "fix_logits",
@@ -216,8 +241,18 @@ def compute_jepa_text_losses(
         "fix_loss": fix.detach(), "traj_flow_loss": traj_flow.detach(),
         "text_flow_loss": text_flow.detach(), "text_loss": text.detach(),
         "jepa_loss": torch.zeros((), device=dev), "speech_loss": torch.zeros((), device=dev),
+        "fovea_loss": torch.zeros((), device=dev),
         "text_active_count": outputs.get("text_active_count", torch.zeros((), device=dev)).detach().float(),
     }
+
+    # --- NEW: Gaussian-mixture next-foveation objective ---
+    if "fovea_mu" in outputs and "fovea_logstd" in outputs and "fut_foveal_pos_norm" in batch:
+        floss, fmets = compute_foveation_loss(
+            outputs["fovea_mu"], outputs["fovea_logstd"], batch["fut_foveal_pos_norm"].to(dev))
+        total = total + fovea_weight * floss
+        metrics["fovea_loss"] = (fovea_weight * floss).detach()
+        metrics.update(fmets)
+
     if "pred_latents" not in outputs or "target_latents" not in outputs:
         raise KeyError("JEPA requires both 'pred_latents' and 'target_latents'")
     jd = compute_vicreg_loss(outputs["pred_latents"], outputs["target_latents"])
@@ -242,6 +277,7 @@ def compute_jepa_text_losses(
                     F.normalize(tr[valid], dim=-1, eps=1e-8), dim=-1, eps=1e-8).mean())
                 total = total + sp
                 metrics["speech_loss"] = sp.detach()
+
     if not torch.isfinite(total):
         raise FloatingPointError(
             "Non-finite jepa_text loss: " + ", ".join(f"{k}={float(v):.4g}" for k, v in metrics.items()))

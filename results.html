@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Model Output — 3D Jōmon Artifact Gaze &amp; Commentary</title>
+<style>
+:root{
+  --bg:#080c11; --panel:#0f161e; --panel2:#131d27; --line:#1e2c39; --line2:#2b3f51;
+  --ink:#dce8f2; --dim:#7d93a6; --cyan:#35c8e8; --cyan-d:#0e7f99;
+  --red:#e5484d; --green:#3fb98f; --amber:#f2b134; --violet:#a06cd5;
+  --shadow:0 6px 26px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(53,200,232,.10), transparent 62%),
+    radial-gradient(900px 520px at 92% 4%, rgba(160,108,213,.09), transparent 60%),
+    var(--bg);
+  color:var(--ink);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans JP",sans-serif;
+  -webkit-text-size-adjust:100%;transition:background .3s,color .3s;
+}
+.page{max-width:1840px;margin:0 auto;padding:14px 16px 40px}
+.header{margin-bottom:12px;display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.header h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.2px}
+.sub{color:var(--dim);font-size:12.5px;margin-top:3px}
+.sub.err{color:#ff8b8b}
+.sub.ok{color:var(--green)}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tab{background:#182533;color:var(--dim);border:1px solid var(--line2);border-radius:8px;
+  padding:7px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.14s}
+.tab:hover{border-color:var(--cyan);color:var(--ink)}
+.tab.on{background:linear-gradient(180deg,#1d3d4d,#16303d);border-color:var(--cyan);color:var(--cyan)}
+
+*{scrollbar-width:thin;scrollbar-color:#26485c #0c141b}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0c141b;border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2b5f77,#1c3d4e);border-radius:8px;border:2px solid #0c141b}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#35c8e8,#1e6b83)}
+
+.controls-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:10px;padding:11px 13px;margin-bottom:12px;box-shadow:var(--shadow)}
+.ctrl-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctrl-group>label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.ctrl-group>label>span:last-child{color:var(--cyan);font-weight:600;letter-spacing:0;text-transform:none;font-size:11.5px}
+select,input[type=range]{width:100%}
+select{appearance:none;background:#0b1219 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%2335c8e8' stroke-width='1.8'/></svg>") no-repeat right 10px center;
+  color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:8px 30px 8px 10px;font:inherit;font-size:13px;cursor:pointer}
+select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(53,200,232,.16)}
+input[type=range]{appearance:none;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--cyan-d),#20323f)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
+  background:var(--cyan);border:2px solid #06222b;box-shadow:0 0 10px rgba(53,200,232,.6)}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:#20323f}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--cyan);border:2px solid #06222b}
+
+.toggle-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin-bottom:12px;box-shadow:var(--shadow)}
+.tg{display:flex;align-items:center;gap:6px;background:#0b1219;border:1px solid var(--line);
+  border-radius:7px;padding:6px 10px;font-size:11.5px;color:var(--dim);cursor:pointer;user-select:none;transition:.14s}
+.tg:hover{border-color:var(--line2);color:var(--ink)}
+.tg input{accent-color:var(--cyan);width:14px;height:14px}
+.tg.on{border-color:var(--cyan-d);color:var(--cyan);background:#0e1d27}
+.spacer{flex:1}
+.btn{background:#182533;color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:5px 10px;
+  font:inherit;font-size:12px;cursor:pointer;transition:.14s;white-space:nowrap}
+.btn:hover{border-color:var(--cyan);color:#fff;background:#1d3040}
+.btn-play{background:var(--red);border-color:#ff6b6f;color:#fff;font-weight:700;min-width:76px}
+.btn-play.on{background:#1f7a5a;border-color:#3fb98f}
+.pov-chk{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim);cursor:pointer}
+.pov-chk input{accent-color:var(--cyan);width:14px;height:14px}
+
+.main-grid{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:12px;align-items:start}
+.left-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.views-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.view-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.view-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#14202b,#101922)}
+.view-title{color:var(--cyan);font-weight:800;font-size:12.5px;letter-spacing:.04em;margin-right:auto}
+.canvas-mount{height:430px;position:relative;background:radial-gradient(circle at 50% 42%,#101c26,#070b10 72%)}
+.canvas-mount canvas{display:block;width:100%;height:100%;touch-action:none}
+.mount-hint{position:absolute;left:9px;bottom:8px;font-size:10.5px;color:#5f7488;pointer-events:none;
+  background:rgba(6,12,18,.6);padding:2px 7px;border-radius:5px;border:1px solid #1b2b38}
+.mount-legend{position:absolute;right:9px;top:9px;display:flex;flex-direction:column;gap:4px;
+  background:rgba(6,12,18,.66);border:1px solid #1b2b38;border-radius:7px;padding:7px 9px;pointer-events:none}
+.lg{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim)}
+.lg i{width:14px;height:3px;border-radius:2px;display:block}
+.mount-chips{position:absolute;left:9px;top:9px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.chip{font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;background:rgba(6,12,18,.7);
+  border:1px solid #1b2b38;padding:5px 8px;border-radius:6px;color:var(--dim)}
+.chip b{color:var(--cyan);font-weight:700}
+
+.media-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 11px 12px;box-shadow:var(--shadow)}
+.hud-row{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.hud-utt{flex:1;min-width:220px;background:#101c25;border-left:3px solid var(--green);border-radius:0 7px 7px 0;
+  padding:9px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-utt.silent{border-left-color:#33465a;color:var(--dim)}
+.transport{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.tcode{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--amber)}
+.scrub{width:210px;appearance:none;height:22px;background:transparent;cursor:pointer}
+.scrub::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--amber),#2a2416)}
+.scrub::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;
+  background:var(--amber);border:2px solid #241a13}
+.strip{display:block;width:100%;background:#0a1119;border:1px solid var(--line);border-radius:7px;cursor:pointer}
+#err_canvas{height:46px;margin-bottom:6px}
+#tl_canvas{height:48px}
+.met-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:10px}
+.met{background:#0b1219;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.met .k{font:700 9.5px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.met .v{font:800 17px/1.2 ui-monospace,Menlo,monospace;margin-top:4px;color:var(--ink)}
+.met .v small{font-size:11px;font-weight:500;color:var(--dim);margin-left:2px}
+.met.good .v{color:var(--green)} .met.warn .v{color:var(--amber)}
+.met.bad .v{color:var(--red)} .met.info .v{color:var(--cyan)}
+
+.tx-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;max-height:700px;position:sticky;top:12px}
+.tx-heading{padding:11px 13px;font-weight:800;font-size:13px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#14202b,#101922);border-radius:10px 10px 0 0}
+.tx-heading small{display:block;font-weight:500;font-size:11px;color:var(--dim);margin-top:2px}
+#tx_list{overflow-y:auto;padding:6px 6px 10px;flex:1}
+.tx-item{display:flex;gap:9px;padding:9px 10px;border-radius:7px;cursor:pointer;border-left:3px solid #2b4a5e;transition:.13s}
+.tx-item:hover{background:#152230}
+.tx-item.active{background:#12293a;border-left-color:var(--cyan)}
+.tx-t{color:var(--cyan);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;padding-top:2px;white-space:nowrap}
+.tx-x{font-size:13.5px;line-height:1.55;word-break:break-word}
+.tx-alt{margin-top:6px;font-size:11px;color:var(--dim);border-top:1px dashed var(--line);padding-top:5px}
+.tx-alt b{color:var(--violet);font-weight:600}
+.status-msg{color:var(--dim);font-size:12.5px;padding:14px 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 3px;font-size:13px;font-weight:800;color:var(--cyan)}
+.card .cap{margin:0 0 10px;font-size:11.5px;color:var(--dim)}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 18px}
+.bar-row{display:grid;grid-template-columns:128px 1fr 62px;align-items:center;gap:9px}
+.bar-row .n{font:600 11px/1 ui-monospace,Menlo,monospace;color:var(--dim)}
+.bar-track{height:8px;background:#0b1219;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.bar-fill{height:100%;border-radius:5px}
+.bar-row .v{font:600 11px/1 ui-monospace,Menlo,monospace;text-align:right;color:var(--ink)}
+.empty{padding:50px 20px;text-align:center;color:var(--dim);max-width:640px;margin:0 auto}
+.empty code{background:#0b1219;border:1px solid var(--line);padding:2px 7px;border-radius:5px;
+  font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--cyan)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(18px);z-index:200;
+  background:#182533;border:1px solid var(--cyan);color:var(--ink);padding:10px 17px;border-radius:9px;
+  font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.26s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ==================== LIGHT MODE — MODEL PAGE ==================== */
+body.model-mode{
+  background:
+    radial-gradient(900px 520px at 10% -6%, rgba(156,74,47,.07), transparent 60%),
+    radial-gradient(800px 480px at 92% 2%, rgba(90,107,122,.07), transparent 58%),
+    #fbfaf8;
+  color:#22201d;
+}
+body.model-mode .header h1{color:#22201d}
+body.model-mode .sub{color:#6d675f}
+body.model-mode .sub.ok{color:#2f7a5a}
+body.model-mode .tab{background:#fff;color:#6d675f;border-color:#ddd8d0}
+body.model-mode .tab:hover{border-color:#9c4a2f;color:#22201d}
+body.model-mode .tab.on{background:linear-gradient(180deg,#b0563a,#9c4a2f);border-color:#8a4029;color:#fff}
+body.model-mode *{scrollbar-color:#c9bfb2 #f1ece5}
+body.model-mode ::-webkit-scrollbar-track{background:#f1ece5}
+body.model-mode ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c08a6d,#9c4a2f);border-color:#f1ece5}
+
+#page-model{display:none;--pp:#fbfaf8;--pi:#22201d;--pm:#6d675f;--pl:#ddd8d0;
+  --ppan:#f4f1ec;--pa:#9c4a2f;--pf:#5a6b7a}
+.arch{color:var(--pi)}
+.arch h2.sec{font-size:19px;margin:28px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--pl);
+  display:flex;align-items:center;gap:10px;color:var(--pi);font-weight:700}
+.arch h2.sec .idx{font:700 11px/1 ui-monospace,Menlo,monospace;color:var(--pa);
+  border:1px solid var(--pl);background:#fff;padding:5px 8px;border-radius:6px}
+.arch h3{font-size:15px;margin:20px 0 8px;color:var(--pa);font-weight:700}
+.arch p{color:var(--pm);max-width:96ch;font-size:13.5px}
+.arch code{background:var(--ppan);border:1px solid var(--pl);border-radius:3px;padding:1px 5px;
+  font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--pi)}
+.toolbar-mini{display:flex;gap:8px;margin:12px 0}
+.toolbar-mini .btn{background:#fff;color:var(--pi);border-color:var(--pl)}
+.toolbar-mini .btn:hover{border-color:var(--pa);color:var(--pa);background:#fff}
+.diagram{background:#fff;border:1px solid var(--pl);border-radius:10px;padding:10px;overflow-x:auto;
+  box-shadow:0 4px 18px rgba(60,40,30,.08)}
+.diagram svg{display:block;margin:0 auto;min-width:1120px}
+.legend-row{display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:var(--pm);margin-top:10px}
+.legend-row span{display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:0;border-top:2.5px solid}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--pl);border-radius:9px;background:#fff}
+table.atbl{width:100%;border-collapse:collapse;font-size:13px}
+table.atbl th{background:var(--ppan);text-align:left;padding:9px 11px;
+  font:700 10.5px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--pm);border-bottom:1px solid var(--pl)}
+table.atbl td{padding:9px 11px;border-bottom:1px solid var(--pl);vertical-align:top;color:var(--pi)}
+table.atbl td.m{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--pa);white-space:nowrap}
+table.atbl td.d{color:var(--pm)}
+table.atbl tr:hover td{background:#faf6f1}
+details.mod{background:#fff;border:1px solid var(--pl);border-radius:10px;margin:10px 0;
+  box-shadow:0 3px 14px rgba(60,40,30,.06)}
+details.mod>summary{cursor:pointer;padding:12px 15px;font-weight:700;font-size:14px;list-style:none;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;color:var(--pi)}
+details.mod>summary::-webkit-details-marker{display:none}
+details.mod>summary::before{content:"▸";color:var(--pm);font-size:12px}
+details.mod[open]>summary::before{content:"▾"}
+details.mod[open]>summary{border-bottom:1px solid var(--pl)}
+.mod-n{font:700 10.5px/1 ui-monospace,Menlo,monospace;color:var(--pa)}
+.mod-tag{margin-left:auto;font:600 9.5px/1 ui-monospace,Menlo,monospace;padding:4px 9px;border-radius:20px;border:1px solid}
+.mod-tag.tr{color:var(--pa);border-color:#d8b4a2;background:#fdf6f2}
+.mod-tag.fz{color:var(--pf);border-color:#b9c4cd;background:#f3f6f8}
+.mod-body{padding:13px 15px 15px}
+.mod-cut{background:var(--ppan);border:1px solid var(--pl);border-radius:8px;padding:8px;overflow-x:auto;margin-bottom:11px}
+.mod-cut svg{display:block;margin:0 auto;min-width:760px}
+.one{font-size:13.5px;margin:0 0 9px;color:var(--pi)}
+.one b{color:var(--pa)}
+.tech{font-size:12.5px;color:var(--pm);background:var(--ppan);border:1px solid var(--pl);
+  border-radius:8px;padding:10px 12px;margin:0 0 9px}
+.tech .tl{display:block;font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--pa);margin-bottom:5px}
+.kv{font:11.5px/1.7 ui-monospace,Menlo,monospace;color:#8a7f72;margin:0 0 9px}
+.analogy{border-left:3px solid var(--pa);background:var(--ppan);padding:10px 13px;border-radius:0 8px 8px 0;
+  font-size:13px;color:var(--pm);margin:10px 0}
+.analogy b{color:var(--pa)}
+.code-ref{font:11px/1 ui-monospace,Menlo,monospace;color:#9a9086;margin:9px 0 0}
+.note{border-left:3px solid var(--pa);background:var(--ppan);padding:11px 14px;border-radius:0 8px 8px 0;
+  font-size:13px;color:var(--pm);margin:13px 0}
+.note b{color:var(--pa)}
+#page-model svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
+#page-model svg .nt{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;font-weight:700;fill:#22201d}
+#page-model svg .ns{font-size:10.5px;fill:#6d675f}
+#page-model svg .lbl{font-size:10.5px;fill:#6d675f;paint-order:stroke;stroke:#fff;stroke-width:5px}
+#page-model svg .colh{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:700;
+  fill:#6d675f;letter-spacing:.15em}
+
+@media (max-width:1200px){ .main-grid{grid-template-columns:1fr} .tx-panel{position:static;max-height:420px} }
+@media (max-width:900px){
+  .page{display:flex;flex-direction:column;padding:10px 10px 34px;gap:10px}
+  #page-output.on{display:contents}
+  .header{order:0;margin:0}
+  .main-grid,.left-col,.views-pair{display:contents}
+  #card_pov{order:1} #card_ctrl{order:2}
+  .media-card{order:3} .tx-panel{order:4;position:static;max-height:none}
+  #loss_card{order:5}
+  .controls-bar{order:6;grid-template-columns:1fr 1fr;gap:11px;margin:0}
+  .toggle-bar{order:7;margin:0}
+  .header h1{font-size:17px}
+  .tabs{margin-left:0;width:100%} .tab{flex:1}
+  .canvas-mount{height:46vh;min-height:270px}
+  .view-title{width:100%;margin:0 0 2px}
+  .hud-utt{flex:1 1 100%} .transport{flex:1 1 100%;justify-content:space-between}
+  .scrub{flex:1;width:auto}
+  #tx_list{max-height:300px}
+  .mount-legend{display:none}
+}
+@media (max-width:560px){
+  .controls-bar{grid-template-columns:1fr}
+  .canvas-mount{height:42vh;min-height:240px}
+  .met-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div>
+      <h1>Model Output — 3D Jōmon Artifact Gaze &amp; Commentary</h1>
+      <div class="sub" id="status_sub">Loading results_site/manifest.json…</div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-page="output">Output</button>
+      <button class="tab" data-page="model">Model</button>
+    </div>
+  </div>
+
+  <section id="page-output" class="on">
+    <div class="controls-bar">
+      <div class="ctrl-group"><label for="sel_item"><span>1. Artifact / Run</span><span id="lbl_item"></span></label><select id="sel_item"></select></div>
+      <div class="ctrl-group"><label for="sel_speed"><span>2. Playback Speed</span><span id="lbl_dur"></span></label>
+        <select id="sel_speed">
+          <option value="0.1">0.1x (Ultra Slow)</option><option value="0.25">0.25x (Quarter Speed)</option>
+          <option value="0.5">0.5x (Half Speed)</option><option value="1" selected>1.0x (Normal)</option>
+          <option value="2">2.0x</option><option value="4">4.0x</option>
+        </select></div>
+      <div class="ctrl-group"><label for="rng_trail"><span>3. Trail Length</span><span id="lbl_trail">240 pts</span></label>
+        <input id="rng_trail" type="range" min="20" max="900" step="10" value="240"></div>
+      <div class="ctrl-group"><label for="rng_marker"><span>4. Marker Scale</span><span id="lbl_marker">1.0x</span></label>
+        <input id="rng_marker" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+      <div class="ctrl-group"><label for="rng_key"><span>5. Key Light</span><span id="lbl_key">1.15</span></label>
+        <input id="rng_key" type="range" min="0.2" max="2.6" step="0.05" value="1.15"></div>
+      <div class="ctrl-group"><label for="rng_rim"><span>6. Rim Light</span><span id="lbl_rim">0.85</span></label>
+        <input id="rng_rim" type="range" min="0" max="2.4" step="0.05" value="0.85"></div>
+      <div class="ctrl-group"><label for="rng_fov"><span>7. Camera FOV</span><span id="lbl_fov">62°</span></label>
+        <input id="rng_fov" type="range" min="24" max="88" step="1" value="62"></div>
+      <div class="ctrl-group"><label for="sel_palette"><span>8. Path Palette</span><span id="lbl_pal"></span></label>
+        <select id="sel_palette">
+          <option value="index" selected>Gallery (cyan → amber)</option>
+          <option value="spectrum">Spectrum (time)</option>
+          <option value="error">Error heat</option>
+          <option value="fixation">Fixation / saccade</option>
+        </select></div>
+    </div>
+
+    <div class="toggle-bar">
+      <label class="tg on"><input type="checkbox" id="t_gt" checked>Ground truth</label>
+      <label class="tg on"><input type="checkbox" id="t_head" checked>Head rig</label>
+      <label class="tg on"><input type="checkbox" id="t_ray" checked>Eye ray</label>
+      <label class="tg on"><input type="checkbox" id="t_ctx" checked>Context path</label>
+      <label class="tg on"><input type="checkbox" id="t_dots" checked>Hit dots</label>
+      <label class="tg on"><input type="checkbox" id="t_tex" checked>Texture</label>
+      <label class="tg"><input type="checkbox" id="t_wire">Wireframe</label>
+      <label class="tg"><input type="checkbox" id="t_orbit">Auto-orbit</label>
+      <label class="tg"><input type="checkbox" id="t_grid">Floor grid</label>
+      <span class="spacer"></span>
+      <button class="btn" id="a_reset">Reset view</button>
+      <button class="btn" id="a_rand">Randomize</button>
+      <button class="btn" id="a_top">Top</button>
+      <button class="btn" id="a_front">Front</button>
+      <button class="btn" id="a_png">Export PNG</button>
+      <button class="btn" id="a_json">Item JSON</button>
+    </div>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <div class="views-pair">
+          <div class="view-card" id="card_pov">
+            <div class="view-toolbar">
+              <span class="view-title">POV View</span>
+              <button id="btn_play" class="btn btn-play">▶ Play</button>
+              <button id="btn_restart" class="btn">↺ Reset</button>
+              <button id="btn_reset_pov" class="btn">Reset Cam</button>
+              <label class="pov-chk"><input id="chk_pov" type="checkbox" checked> POV Lock</label>
+            </div>
+            <div id="mount_pov" class="canvas-mount">
+              <div class="mount-chips">
+                <div class="chip">t <b id="ov_t">0.00</b> s</div>
+                <div class="chip">step <b id="ov_i">0</b></div>
+                <div class="chip">err <b id="ov_err">0</b> mm</div>
+              </div>
+              <div class="mount-hint" id="hint_pov">first-person · unlock to orbit</div>
+            </div>
+          </div>
+          <div class="view-card" id="card_ctrl">
+            <div class="view-toolbar">
+              <span class="view-title">Controllable View</span>
+              <button id="btn_reset_ctrl" class="btn">Reset Angle</button>
+              <button id="btn_orbit" class="btn">Auto-orbit</button>
+            </div>
+            <div id="mount_ctrl" class="canvas-mount">
+              <div class="mount-legend">
+                <div class="lg"><i style="background:#ffd166"></i>predicted gaze</div>
+                <div class="lg"><i style="background:#3fb98f"></i>ground truth</div>
+                <div class="lg"><i style="background:#a06cd5"></i>head rig</div>
+                <div class="lg"><i style="background:#35c8e8"></i>eye ray</div>
+                <div class="lg"><i style="background:#e5484d"></i>ray miss</div>
+              </div>
+              <div class="mount-hint">drag to orbit · wheel / pinch to zoom</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="media-card">
+          <div class="hud-row">
+            <div id="hud_utt" class="hud-utt silent">（無発話 / Silent）</div>
+            <div class="transport">
+              <input id="scrub" class="scrub" type="range" min="0" max="1000" step="1" value="0">
+              <span class="tcode" id="tcode">0:00 / 0:00</span>
+            </div>
+          </div>
+          <canvas id="err_canvas" class="strip"></canvas>
+          <canvas id="tl_canvas" class="strip"></canvas>
+          <div class="met-row" id="met_row"></div>
+        </div>
+
+        <div class="card" id="loss_card">
+          <h2>Loss components</h2>
+          <p class="cap">Weighted contributions recorded for this run.</p>
+          <div class="bars" id="loss_bars"></div>
+        </div>
+      </div>
+
+      <div class="tx-panel">
+        <div class="tx-heading">Generated Commentary — frozen Qwen2.5<small id="tx_note">click a line to seek</small></div>
+        <div id="tx_list"><div class="status-msg">Loading utterances…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-model">
+    <div class="arch">
+      <div class="toolbar-mini">
+        <button class="btn" id="m_expand">Expand all</button>
+        <button class="btn" id="m_collapse">Collapse all</button>
+      </div>
+
+      <h2 class="sec"><span class="idx">01</span>Pipeline at a glance</h2>
+      <div class="diagram" id="diagram"></div>
+      <div class="legend-row">
+        <span><i class="sw" style="border-color:#9c4a2f"></i>trainable</span>
+        <span><i class="sw" style="border-color:#5a6b7a;border-top-style:dashed"></i>frozen / training-only</span>
+        <span><i class="sw" style="border-color:#a89e92"></i>data or output</span>
+        <span>right-hand lane = closed-loop feedback</span>
+      </div>
+      <div class="note"><b>Reading the spine.</b> The flow emits local 6-D direction deltas anchored to the last
+        observed eye/head directions; the head translates in bounded tanh steps; gaze points are ray-marched onto
+        the mesh with an incidence gate and misses are penalised. The right-hand lane writes the generated body
+        state back into the context window every half-second chunk.</div>
+
+      <h2 class="sec"><span class="idx">02</span>Input data contract</h2>
+      <h3>2.0 Provenance — from 90 Hz headset streams to model tensors</h3>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_prov"></table></div>
+      <h3>2.1 <code>ctx_x</code> [B, 30, 1053] — the context window, channel by channel</h3>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_ctx"></table></div>
+      <h3>2.2 Geometry, foveation and speech tensors</h3>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_geo"></table></div>
+      <h3>2.3 Future-horizon targets — what each loss consumes</h3>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_fut"></table></div>
+      <div class="note"><b>2.4 Silence is a trained prior.</b> Speech dropout (p = 0.5) zeroes channels 27: for whole
+        windows during training. At inference the unconditioned rollout feeds exact zeros — never a substitute
+        embedder. Checkpoints record <code>embedder_model</code> and <code>speech_dim</code>; loaders raise on mismatch.</div>
+
+      <h2 class="sec"><span class="idx">03</span>Module cut-outs</h2>
+      <div id="mods"></div>
+
+      <h2 class="sec"><span class="idx">04</span>Training objective</h2>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_loss"></table></div>
+      <div class="note">AdamW 3e-4 / wd 1e-4 · cosine → 5 % · bf16-mixed · grad-clip 1.0 · EMA τ = 0.996 · batch 8.
+        Any non-finite total raises with a per-component dump. The text loss never truncates the prompt and
+        guarantees ≥1 supervised token per row, so cross-entropy can never become 0/0.</div>
+
+      <h2 class="sec"><span class="idx">05</span>Glossary of intuitions</h2>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_gloss"></table></div>
+
+      <h2 class="sec"><span class="idx">06</span>Numbers to remember</h2>
+      <div class="tbl-wrap"><table class="atbl" id="tbl_num"></table></div>
+    </div>
+  </section>
+
+  <div class="empty" id="empty" style="display:none">
+    <h2 style="color:var(--cyan)">No results site found</h2>
+    <p>Build it with full-detail meshes, then serve the folder next to this page:</p>
+    <p><code>uv run python scripts/build_results_site.py --bundle replay_bundles/&lt;run&gt; --out_dir results_site --max_faces 0</code></p>
+    <p style="margin-top:12px">The Model page works without data.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(Math.max(0,s)%60)).padStart(2,"0")}`;
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const s2l=x=>x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2000);}
+async function jget(u){const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(r.status+" "+u);return r.json();}
+function setSub(m,c){const e=$("status_sub");e.textContent=m;e.className="sub"+(c?" "+c:"");}
+
+const S={items:[],item:null,idx:0,t:0,i:0,dur:1,hz:30,playing:false,speed:1,
+  trail:240,marker:1,key:1.15,rim:0.85,fov:62,palette:"index",center:[0,0,0],boxR:150,
+  show:{gt:true,head:true,ray:true,ctx:true,dots:true,tex:true,wire:false,orbit:false,grid:false},
+  povLock:true,last:0,dirty:true,activeUtt:-1,tracks:null};
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  const p=b.dataset.page;
+  $("page-output").classList.toggle("on",p==="output");
+  $("page-output").style.display=p==="output"?"":"none";
+  $("page-model").style.display=p==="model"?"block":"none";
+  document.body.classList.toggle("model-mode",p==="model");
+  window.scrollTo({top:0,behavior:"smooth"});
+  setTimeout(()=>{VP._h=VC._h=0;VP._w=VC._w=0;S.dirty=true;},60);
+}));
+
+function makeView(mount){
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setClearColor(0x070b10,1);
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  mount.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x070b10,0.0012);
+  const cam=new THREE.PerspectiveCamera(62,1,0.5,12000);cam.up.set(0,0,1);
+  scene.add(new THREE.HemisphereLight(0x9fd8ff,0x2a1a12,0.55));
+  const key=new THREE.DirectionalLight(0xffd9a8,1.15);key.position.set(320,-420,520);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x35c8e8,0.85);rim.position.set(-460,300,180);scene.add(rim);
+  const fill=new THREE.PointLight(0xa06cd5,0.55,2600);fill.position.set(180,420,-260);scene.add(fill);
+  return {mount,renderer,scene,cam,key,rim,_h:0,_w:0,drag:null,
+    orbit:{theta:-0.95,phi:1.02,dist:450,tTheta:-0.95,tPhi:1.02,tDist:450,target:new THREE.Vector3()}};
+}
+const VP=makeView($("mount_pov")), VC=makeView($("mount_ctrl"));
+
+const baseMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.06,side:THREE.DoubleSide});
+const wireMat=new THREE.MeshBasicMaterial({color:0x2b5f77,wireframe:true,transparent:true,opacity:.3});
+let texMat=null,texMap=null;
+let baseP,baseC,texP,texC,wireP,wireC,baseGeo=null,texGeo=null;
+
+const dotGeo=new THREE.SphereGeometry(1,14,10);
+const dotMat=new THREE.MeshBasicMaterial({color:0xffd166});
+const gtDotMat=new THREE.MeshBasicMaterial({color:0x3fb98f});
+const headGeo=new THREE.SphereGeometry(1,16,12);
+const headMat=new THREE.MeshBasicMaterial({color:0xa06cd5});
+const actGeo=new THREE.SphereGeometry(1,20,14);
+const actMat=new THREE.MeshBasicMaterial({color:0xffd166});
+const actGtMat=new THREE.MeshBasicMaterial({color:0x3fb98f});
+const trailMat=new THREE.LineBasicMaterial({vertexColors:true});
+const gtMat=new THREE.LineBasicMaterial({color:0x3fb98f,transparent:true,opacity:.7});
+const ctxMat=new THREE.LineBasicMaterial({color:0x7d93a6,transparent:true,opacity:.55});
+const rayMat=new THREE.LineBasicMaterial({color:0x35c8e8,transparent:true,opacity:.8});
+const headLineMat=new THREE.LineBasicMaterial({color:0xa06cd5,transparent:true,opacity:.85});
+function haloTex(){const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
+  const rg=g.createRadialGradient(32,32,0,32,32,32);
+  rg.addColorStop(0,"rgba(255,220,140,.95)");rg.addColorStop(.35,"rgba(255,170,70,.42)");rg.addColorStop(1,"rgba(255,150,50,0)");
+  g.fillStyle=rg;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
+const HALO=haloTex();
+let dotsP,dotsG,actP,actC,actGP,actGC,haloP,haloC,headP,headC,hArrowP,hArrowC,
+    trailP,trailC,gtP,gtC,ctxP,ctxC,rayP,rayC,gridP,gridC,trailGeo=null;
+
+function disposeScene(){
+  [baseP,baseC,texP,texC,wireP,wireC,dotsP,dotsG,actP,actC,actGP,actGC,haloP,haloC,headP,headC,
+   hArrowP,hArrowC,trailP,trailC,gtP,gtC,ctxP,ctxC,rayP,rayC,gridP,gridC].forEach(o=>{
+    if(!o)return;VP.scene.remove(o);VC.scene.remove(o);
+    if(o.geometry&&o.geometry!==dotGeo&&o.geometry!==headGeo&&o.geometry!==actGeo)o.geometry.dispose();});
+  if(texMap){texMap.dispose();texMap=null;}
+  if(texMat){texMat.dispose();texMat=null;}
+  baseP=baseC=texP=texC=wireP=wireC=dotsP=dotsG=actP=actC=actGP=actGC=haloP=haloC=headP=headC=null;
+  hArrowP=hArrowC=trailP=trailC=gtP=gtC=ctxP=ctxC=rayP=rayC=gridP=gridC=null;
+  baseGeo=texGeo=trailGeo=null;
+}
+function pair(mk){const a=mk(),b=mk();VP.scene.add(a);VC.scene.add(b);return[a,b];}
+
+function buildMesh(md){
+  const V=md.verts||[], F=md.faces||[], L=md.linRgbFlat||[];
+  if(!V.length) throw new Error("mesh has no vertices");
+  S.center=[0,0,0];                          // payload is ALREADY centre-relative
+  S.hasTex=!!(md.texPngB64 && md.unrolledPos && md.unrolledPos.length && md.unrolledUv && md.unrolledUv.length);
+
+  const pos=new Float32Array(V.length*3);
+  for(let i=0;i<V.length;i++){pos[i*3]=V[i][0];pos[i*3+1]=V[i][1];pos[i*3+2]=V[i][2];}
+  const col=new Float32Array(V.length*3);
+  if(L.length===V.length*3) col.set(L);      // linear RGB, exactly as the gallery
+  else{
+    let zmin=1e9,zmax=-1e9;
+    for(let i=0;i<V.length;i++){const z=pos[i*3+2];if(z<zmin)zmin=z;if(z>zmax)zmax=z;}
+    for(let i=0;i<V.length;i++){const u=(pos[i*3+2]-zmin)/Math.max(1e-6,zmax-zmin);
+      col[i*3]=s2l(.40+u*.48);col[i*3+1]=s2l(.25+u*.29);col[i*3+2]=s2l(.17+u*.16);}
+  }
+  baseGeo=new THREE.BufferGeometry();
+  baseGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  baseGeo.setAttribute("color",new THREE.BufferAttribute(col,3));
+  if(F.length){const ix=new Uint32Array(F.length*3);
+    for(let i=0;i<F.length;i++){ix[i*3]=F[i][0];ix[i*3+1]=F[i][1];ix[i*3+2]=F[i][2];}
+    baseGeo.setIndex(new THREE.BufferAttribute(ix,1));}
+  baseGeo.computeVertexNormals();baseGeo.computeBoundingSphere();
+  baseP=new THREE.Mesh(baseGeo,baseMat);baseC=new THREE.Mesh(baseGeo,baseMat);
+  VP.scene.add(baseP);VC.scene.add(baseC);
+  wireP=new THREE.Mesh(baseGeo,wireMat);wireC=new THREE.Mesh(baseGeo,wireMat);
+  wireP.visible=wireC.visible=false;VP.scene.add(wireP);VC.scene.add(wireC);
+
+  if(S.hasTex){
+    const P=md.unrolledPos,U=md.unrolledUv;
+    const tp=new Float32Array(P.length*3);
+    for(let i=0;i<P.length;i++){tp[i*3]=P[i][0];tp[i*3+1]=P[i][1];tp[i*3+2]=P[i][2];}
+    const uv=new Float32Array(P.length*2);
+    for(let i=0;i<P.length;i++){uv[i*2]=U[i][0];uv[i*2+1]=U[i][1];}
+    texGeo=new THREE.BufferGeometry();
+    texGeo.setAttribute("position",new THREE.BufferAttribute(tp,3));
+    texGeo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+    texGeo.computeVertexNormals();texGeo.computeBoundingSphere();
+    texMap=new THREE.TextureLoader().load("data:image/png;base64,"+md.texPngB64);
+    texMap.flipY=false;texMap.encoding=THREE.sRGBEncoding;texMap.anisotropy=8;
+    texMat=new THREE.MeshStandardMaterial({map:texMap,roughness:.9,metalness:.04,side:THREE.DoubleSide});
+    texP=new THREE.Mesh(texGeo,texMat);texC=new THREE.Mesh(texGeo,texMat);
+    VP.scene.add(texP);VC.scene.add(texC);
+  }
+  const geo=S.hasTex?texGeo:baseGeo;
+  const c=geo.boundingSphere.center,r=Math.max(20,geo.boundingSphere.radius);
+  S.boxR=r;
+  for(const V2 of [VP,VC]){V2.orbit.target.copy(c);V2.orbit.tDist=V2.orbit.dist=r*3.0;}
+  return {hasTex:S.hasTex};
+}
+
+function paletteColor(mode,u,err,fix){
+  const c=new THREE.Color();
+  if(mode==="spectrum")return c.setHSL(0.55-0.55*u,0.8,0.58);
+  if(mode==="error"){const e=clamp(err/140,0,1);return c.setHSL(0.42-0.42*e,0.85,0.55);}
+  if(mode==="fixation")return fix?c.setHex(0xf2b134):c.setHex(0xa06cd5);
+  return c.setRGB(0.12+u*0.92,0.60+u*0.26,0.80-u*0.46);
+}
+function buildTracks(it){
+  const C=S.center,n=it.pred.length;
+  const rel=a=>a.map(p=>[p[0]-C[0],p[1]-C[1],p[2]-C[2]]);
+  const pred=rel(it.pred),gt=rel(it.gt);
+  const head=(it.head&&it.head.length===n)?rel(it.head):null;
+  const eye=(it.eye&&it.eye.length===n)?rel(it.eye):null;
+  const ctx=(it.ctx&&it.ctx.length)?rel(it.ctx):null;
+  trailGeo=new THREE.BufferGeometry();
+  trailGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(n*3),3));
+  trailGeo.setAttribute("color",new THREE.BufferAttribute(new Float32Array(n*3),3));
+  trailGeo.setDrawRange(0,0);
+  trailP=new THREE.Line(trailGeo,trailMat);trailC=new THREE.Line(trailGeo,trailMat);
+  trailP.frustumCulled=trailC.frustumCulled=false;VP.scene.add(trailP);VC.scene.add(trailC);
+  const mkLine=(arr,mat)=>{
+    if(!arr||arr.length<2)return[null,null];
+    const p=new Float32Array(arr.length*3);
+    for(let i=0;i<arr.length;i++){p[i*3]=arr[i][0];p[i*3+1]=arr[i][1];p[i*3+2]=arr[i][2];}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(p,3));
+    g.setDrawRange(0,0);
+    const a=new THREE.Line(g,mat),b=new THREE.Line(g,mat);
+    a.frustumCulled=b.frustumCulled=false;VP.scene.add(a);VC.scene.add(b);return[a,b];};
+  [gtP,gtC]=mkLine(gt,gtMat);[ctxP,ctxC]=mkLine(ctx,ctxMat);
+  const mkDots=(arr,mat)=>{
+    const m=new THREE.InstancedMesh(dotGeo,mat,arr.length);m.frustumCulled=false;
+    const d=new THREE.Object3D(),rad=Math.max(1.1,S.boxR*0.006);
+    for(let i=0;i<arr.length;i++){d.position.set(arr[i][0],arr[i][1],arr[i][2]);
+      d.scale.setScalar(rad);d.updateMatrix();m.setMatrixAt(i,d.matrix);}
+    m.instanceMatrix.needsUpdate=true;return m;};
+  dotsP=mkDots(pred,dotMat);dotsG=mkDots(gt,gtDotMat);
+  VP.scene.add(dotsP);VC.scene.add(dotsP);VP.scene.add(dotsG);VC.scene.add(dotsG);recolor();
+  [actP,actC]=pair(()=>new THREE.Mesh(actGeo,actMat));
+  [actGP,actGC]=pair(()=>new THREE.Mesh(actGeo,actGtMat));
+  [haloP,haloC]=pair(()=>new THREE.Sprite(new THREE.SpriteMaterial({map:HALO,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})));
+  if(head){
+    [headP,headC]=pair(()=>new THREE.Mesh(headGeo,headMat));
+    const mk=()=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+      const l=new THREE.Line(g,headLineMat);l.frustumCulled=false;return l;};
+    hArrowP=mk();hArrowC=mk();VP.scene.add(hArrowP);VC.scene.add(hArrowC);
+  }
+  const mkRay=()=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+    const l=new THREE.Line(g,rayMat);l.frustumCulled=false;return l;};
+  rayP=mkRay();rayC=mkRay();VP.scene.add(rayP);VC.scene.add(rayC);
+  const g1=new THREE.GridHelper(S.boxR*7,26,0x2b5f77,0x1b2b38);
+  const g2=new THREE.GridHelper(S.boxR*7,26,0x2b5f77,0x1b2b38);
+  [g1,g2].forEach(g=>{g.rotation.x=Math.PI/2;g.material.transparent=true;g.material.opacity=.35;g.visible=false;});
+  gridP=g1;gridC=g2;VP.scene.add(g1);VC.scene.add(g2);
+  S.tracks={pred,gt,head,eye,ctx};
+}
+function recolor(){
+  if(!S.item||!dotsP)return;
+  const it=S.item,n=it.pred.length;
+  for(let i=0;i<n;i++){
+    if(it.miss&&it.miss[i]>0.5)dotsP.setColorAt(i,new THREE.Color(0xe5484d));
+    else dotsP.setColorAt(i,paletteColor(S.palette,i/Math.max(1,n-1),it.err?it.err[i]:0,it.fix_prob&&it.fix_prob[i]>0.5));}
+  if(dotsP.instanceColor)dotsP.instanceColor.needsUpdate=true;
+}
+function bindOrbit(V,isPov){
+  const dom=V.renderer.domElement;
+  dom.addEventListener("pointerdown",e=>{if(isPov&&S.povLock)return;
+    V.drag={x:e.clientX,y:e.clientY};try{dom.setPointerCapture(e.pointerId);}catch(_){}});
+  dom.addEventListener("pointermove",e=>{if(!V.drag)return;
+    V.orbit.tTheta-=(e.clientX-V.drag.x)*0.0072;
+    V.orbit.tPhi=clamp(V.orbit.tPhi-(e.clientY-V.drag.y)*0.0072,0.1,Math.PI-0.1);
+    V.drag={x:e.clientX,y:e.clientY};});
+  const up=e=>{V.drag=null;try{dom.releasePointerCapture(e.pointerId);}catch(_){}};
+  dom.addEventListener("pointerup",up);dom.addEventListener("pointercancel",up);dom.addEventListener("pointerleave",up);
+  dom.addEventListener("wheel",e=>{e.preventDefault();
+    V.orbit.tDist=clamp(V.orbit.tDist*(1+Math.sign(e.deltaY)*0.11),20,6000);},{passive:false});
+  let pd=0;
+  dom.addEventListener("touchstart",e=>{if(e.touches.length===2)
+    pd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  dom.addEventListener("touchmove",e=>{if(e.touches.length===2&&pd){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    V.orbit.tDist=clamp(V.orbit.tDist*(pd/Math.max(1,d)),20,6000);pd=d;}},{passive:true});
+}
+bindOrbit(VP,true);bindOrbit(VC,false);
+function applyOrbit(V,dt){
+  const o=V.orbit,k=1-Math.pow(0.0015,dt);
+  o.theta+=(o.tTheta-o.theta)*k;o.phi+=(o.tPhi-o.phi)*k;o.dist+=(o.tDist-o.dist)*k;
+  const sp=Math.sin(o.phi);
+  V.cam.position.set(o.target.x+o.dist*sp*Math.cos(o.theta),
+                     o.target.y+o.dist*sp*Math.sin(o.theta),
+                     o.target.z+o.dist*Math.cos(o.phi));
+  V.cam.lookAt(o.target);
+}
+function resizeView(V){
+  const w=V.mount.clientWidth||1,h=V.mount.clientHeight||1;
+  if(V._h!==h||V._w!==w){V.renderer.setSize(w,h,false);V.cam.aspect=w/Math.max(1,h);
+    V.cam.updateProjectionMatrix();V._h=h;V._w=w;}
+}
+function updateScene(dt){
+  const it=S.item,T=S.tracks;if(!it||!T)return;
+  const n=T.pred.length,i=clamp(Math.round(S.t*S.hz),0,n-1);S.i=i;
+  const start=Math.max(0,i-S.trail+1);
+  const pos=trailGeo.attributes.position.array,col=trailGeo.attributes.color.array;
+  let k=0;
+  for(let j=start;j<=i;j++){
+    const p=T.pred[j];pos[k*3]=p[0];pos[k*3+1]=p[1];pos[k*3+2]=p[2];
+    const u=(j-start)/Math.max(1,i-start);
+    const c=paletteColor(S.palette,u,it.err?it.err[j]:0,it.fix_prob&&it.fix_prob[j]>0.5);
+    col[k*3]=c.r;col[k*3+1]=c.g;col[k*3+2]=c.b;k++;}
+  trailGeo.attributes.position.needsUpdate=true;trailGeo.attributes.color.needsUpdate=true;
+  trailGeo.setDrawRange(0,k);
+  if(gtP){gtP.geometry.setDrawRange(start,i-start+1);gtP.visible=gtC.visible=S.show.gt;}
+  if(ctxP){ctxP.geometry.setDrawRange(0,ctxP.geometry.attributes.position.count);
+    ctxP.visible=ctxC.visible=S.show.ctx;}
+  dotsP.visible=S.show.dots;dotsG.visible=S.show.gt&&S.show.dots;
+  const rad=Math.max(1.4,S.boxR*0.008)*S.marker;
+  const p=T.pred[i],q=T.gt[i],fix=it.fix_prob&&it.fix_prob[i]>0.5;
+  for(const o of [actP,actC]){o.position.set(p[0],p[1],p[2]);o.scale.setScalar(rad*1.9*(fix?1.2:1));}
+  for(const o of [actGP,actGC]){o.position.set(q[0],q[1],q[2]);o.scale.setScalar(rad*1.4);o.visible=S.show.gt;}
+  for(const o of [haloP,haloC]){o.position.set(p[0],p[1],p[2]);o.scale.setScalar(rad*(fix?17:13));}
+  if(headP&&T.head){
+    const h=T.head[i];
+    for(const o of [headP,headC]){o.position.set(h[0],h[1],h[2]);o.scale.setScalar(rad*2.6);o.visible=S.show.head;}
+    const f=it.head_fwd&&it.head_fwd[i];
+    if(f){const L=S.boxR*0.22;
+      for(const a of [hArrowP,hArrowC]){const at=a.geometry.attributes.position;
+        at.setXYZ(0,h[0],h[1],h[2]);at.setXYZ(1,h[0]+f[0]*L,h[1]+f[1]*L,h[2]+f[2]*L);
+        at.needsUpdate=true;a.visible=S.show.head;}}
+    if(T.eye){const e=T.eye[i];
+      for(const r of [rayP,rayC]){const at=r.geometry.attributes.position;
+        at.setXYZ(0,e[0],e[1],e[2]);at.setXYZ(1,p[0],p[1],p[2]);at.needsUpdate=true;r.visible=S.show.ray;}}
+  }else{rayP.visible=rayC.visible=false;}
+  if(texP){texP.visible=texC.visible=S.show.tex;}
+  if(baseP){baseP.visible=baseC.visible=!S.show.wire||!S.show.tex;}
+  wireP.visible=wireC.visible=S.show.wire;
+  gridP.visible=gridC.visible=S.show.grid;
+  for(const V of [VP,VC]){V.key.intensity=S.key;V.rim.intensity=S.rim;
+    if(V.cam.fov!==S.fov){V.cam.fov=S.fov;V.cam.updateProjectionMatrix();}}
+  if(S.povLock&&T.eye){const e=T.eye[i];VP.cam.position.set(e[0],e[1],e[2]);VP.cam.lookAt(p[0],p[1],p[2]);}
+  else applyOrbit(VP,dt);
+  if(S.show.orbit&&!VC.drag)VC.orbit.tTheta+=dt*0.16;
+  applyOrbit(VC,dt);
+  $("ov_t").textContent=S.t.toFixed(2);$("ov_i").textContent=i;
+  $("ov_err").textContent=(it.err?it.err[i]:0).toFixed(1);
+  $("tcode").textContent=`${fmt(S.t)} / ${fmt(S.dur)}`;
+  $("scrub").value=Math.round(S.t/S.dur*1000);
+  const u=(it.texts||[]).find(x=>S.t>=x.start&&S.t<=x.end);
+  const ui=u?it.texts.indexOf(u):-1;
+  if(ui!==S.activeUtt){
+    S.activeUtt=ui;
+    $("hud_utt").textContent=u?u.text:"（無発話 / Silent）";
+    $("hud_utt").classList.toggle("silent",!u);
+    document.querySelectorAll(".tx-item").forEach(e=>e.classList.toggle("active",+e.dataset.i===ui));
+    const a=document.querySelector(".tx-item.active");if(a)a.scrollIntoView({block:"nearest",behavior:"smooth"});}
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.08,(ts-(S.last||ts))/1000);S.last=ts;
+  if(S.playing&&S.item){S.t+=dt*S.speed;if(S.t>=S.dur){S.t=S.dur;setPlay(false);}}
+  resizeView(VP);resizeView(VC);
+  if(S.item)updateScene(dt);
+  VP.renderer.render(VP.scene,VP.cam);VC.renderer.render(VC.scene,VC.cam);
+  if(S.playing||S.dirty){drawErr();drawTL();S.dirty=false;}
+}
+requestAnimationFrame(frame);
+
+function fit(c){
+  const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth||300,h=c.clientHeight||46;
+  if(c.width!==Math.floor(w*r)||c.height!==Math.floor(h*r)){c.width=Math.floor(w*r);c.height=Math.floor(h*r);}
+  const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);return{g,w,h};
+}
+function drawErr(){
+  const {g,w,h}=fit($("err_canvas"));
+  const grd=g.createLinearGradient(0,0,w,0);grd.addColorStop(0,"#0d1a24");grd.addColorStop(1,"#0a141c");
+  g.fillStyle=grd;g.fillRect(0,0,w,h);
+  const it=S.item;if(!it)return;
+  const e=it.err,n=e.length,mx=Math.max(...e,1)*1.08,mid=h-6;
+  for(let x=0;x<w;x++){const v=e[Math.floor(x/w*n)]/mx,a=Math.max(1,v*(h-14));
+    g.fillStyle=(x/w<=S.t/S.dur)?"#35c8e8":"#25455a";g.fillRect(x,mid-a,1,a);}
+  const px=(S.t/S.dur)*w;
+  g.fillStyle="rgba(255,209,102,.13)";g.fillRect(0,0,px,h);
+  g.fillStyle="#ffd166";g.fillRect(px-1,0,2,h);
+  g.fillStyle="#6f8ba0";g.font="10px ui-monospace,Menlo,monospace";
+  g.fillText("error "+mx.toFixed(0)+" mm",5,12);
+  g.textAlign="right";g.fillText(fmt(S.dur),w-5,h-4);g.textAlign="left";
+}
+function drawTL(){
+  const {g,w,h}=fit($("tl_canvas"));
+  g.fillStyle="#0a141c";g.fillRect(0,0,w,h);
+  const it=S.item;if(!it)return;
+  const laneH=15,top=4;
+  g.fillStyle="#132330";g.fillRect(0,top,w,laneH);
+  (it.texts||[]).forEach((u,i)=>{
+    const x0=clamp(u.start/S.dur,0,1)*w,x1=Math.max(x0+2,clamp(u.end/S.dur,0,1)*w);
+    const act=S.t>=u.start&&S.t<=u.end;
+    g.fillStyle=act?"#3fb98f":(i%2?"#2c6f5c":"#25604f");g.fillRect(x0,top+2,x1-x0,laneH-4);
+    if(act){g.strokeStyle="#7ef0c4";g.lineWidth=1;g.strokeRect(x0+.5,top+2.5,x1-x0-1,laneH-5);}});
+  const sy=top+laneH+4,sh=h-sy-11,sp=it.speed||[];
+  g.fillStyle="#101c26";g.fillRect(0,sy,w,sh);
+  if(sp.length){const mx=Math.max(...sp,1);
+    for(let x=0;x<w;x++){const j=Math.floor(x/w*sp.length),bh=Math.max(1,(sp[j]/mx)*sh);
+      g.fillStyle=(it.fix_prob&&it.fix_prob[j]>0.5)?"#f2b134":"#a06cd5";g.fillRect(x,sy+sh-bh,1,bh);}}
+  const px=clamp(S.t/S.dur,0,1)*w;
+  g.fillStyle="#ffd166";g.fillRect(px-1,0,2,h);
+  g.fillStyle="#6f8ba0";g.font="9.5px ui-monospace,Menlo,monospace";
+  g.fillText("commentary",4,top+laneH-4);g.fillText("gaze speed / fixation",4,h-2);
+}
+function seekCanvas(e,c){const r=c.getBoundingClientRect();seek(clamp((e.clientX-r.left)/r.width,0,1)*S.dur);}
+$("err_canvas").addEventListener("click",e=>seekCanvas(e,$("err_canvas")));
+$("tl_canvas").addEventListener("click",e=>seekCanvas(e,$("tl_canvas")));
+
+function met(k,v,u,cls){return `<div class="met ${cls||""}"><div class="k">${k}</div><div class="v">${v}<small>${u||""}</small></div></div>`;}
+function renderMetrics(){
+  const it=S.item,m=it.metrics||{};
+  const fde=m.fde_050!=null?m.fde_050:(m["fde_0.50s_mm"]||0);
+  const ade=m.ade!=null?m.ade:0,miss=(m.miss_rate||0)*100;
+  $("met_row").innerHTML=
+    met("FDE 0.50 s",fde.toFixed(1),"mm",fde<40?"good":fde<90?"warn":"bad")+
+    met("ADE mean",ade.toFixed(1),"mm","info")+
+    met("Ray miss",miss.toFixed(1),"%",miss<15?"good":miss<40?"warn":"bad")+
+    met("Gaze path",(m.gaze_path||0).toFixed(0),"mm","")+
+    met("Head path",(m.head_path||0).toFixed(0),"mm","")+
+    met("Steps",it.pred.length,"","")+met("Duration",S.dur.toFixed(1),"s","");
+}
+function renderLoss(){
+  const L=S.item.loss||{};
+  const keys=Object.keys(L).filter(k=>k!=="loss"&&typeof L[k]==="number");
+  if(!keys.length){$("loss_bars").innerHTML='<div class="status-msg">No loss breakdown recorded.</div>';return;}
+  const mx=Math.max(...keys.map(k=>Math.abs(L[k])),1e-6);
+  const hues=["#35c8e8","#3fb98f","#f2b134","#a06cd5","#e5484d","#7ec8a0","#f472b6","#60a5fa"];
+  $("loss_bars").innerHTML=keys.sort((a,b)=>Math.abs(L[b])-Math.abs(L[a])).map((k,i)=>
+    `<div class="bar-row"><span class="n">${esc(k)}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${Math.abs(L[k])/mx*100}%;background:${hues[i%hues.length]}"></span></span>
+      <span class="v">${L[k].toFixed(3)}</span></div>`).join("");
+}
+function renderTranscript(){
+  const u=S.item.texts||[];
+  if(!u.length){$("tx_list").innerHTML='<div class="status-msg">No commentary generated.</div>';
+    $("tx_note").textContent="0 utterances";return;}
+  $("tx_note").textContent=`${u.length} utterances · click to seek`;
+  $("tx_list").innerHTML=u.map((x,i)=>`<div class="tx-item" data-i="${i}" data-t="${x.start}">
+    <span class="tx-t">${x.start.toFixed(1)}s</span>
+    <span><span class="tx-x">${esc(x.text)}</span>
+    ${x.flow?`<div class="tx-alt"><b>flow branch</b> · ${esc(x.flow)}</div>`:""}</span></div>`).join("");
+  document.querySelectorAll(".tx-item").forEach(e=>e.addEventListener("click",()=>seek(+e.dataset.t+0.02)));
+}
+function derive(it){
+  it.hz=it.hz||30;const n=it.pred.length;
+  if(!it.err){it.err=new Array(n);
+    for(let i=0;i<n;i++){const a=it.pred[i],b=it.gt[i];it.err[i]=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}}
+  if(!it.speed){it.speed=new Array(n);
+    for(let i=0;i<n;i++){const j=Math.max(0,i-1),a=it.pred[i],b=it.pred[j];
+      it.speed[i]=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])*it.hz;}}
+  if(!it.miss)it.miss=new Array(n).fill(0);
+  if(!it.fix_prob)it.fix_prob=new Array(n).fill(0.5);
+  it.metrics=it.metrics||{};
+  const mean=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
+  if(it.metrics.ade==null)it.metrics.ade=mean(it.err);
+  if(it.metrics.fde_050==null)it.metrics.fde_050=it.err[Math.min(n-1,Math.round(.5*it.hz))];
+  if(it.metrics.miss_rate==null)it.metrics.miss_rate=mean(it.miss);
+  if(it.metrics.gaze_path==null)it.metrics.gaze_path=it.speed.reduce((a,b)=>a+b,0)/it.hz;
+  if(it.metrics.head_path==null&&it.head&&it.head.length>1){
+    let L=0;for(let i=1;i<it.head.length;i++){const a=it.head[i],b=it.head[i-1];
+      L+=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}it.metrics.head_path=L;}
+  return it;
+}
+async function loadItem(i){
+  S.idx=i;setPlay(false);setSub("Loading item…");
+  let it;
+  try{ it=derive(await jget("results_site/"+S.items[i].file)); }
+  catch(e){ toast("Item load failed: "+e.message); setSub("Item load failed","err"); return; }
+  let md;
+  try{ md=await jget("results_site/"+it.meshFile); }
+  catch(e){ setSub("Mesh load failed: "+e.message,"err"); return; }
+
+  S.item=it; S.hz=it.hz; S.dur=(it.pred.length-1)/it.hz; S.t=0; S.activeUtt=-1;
+  $("lbl_item").textContent=it.id||""; $("lbl_dur").textContent=fmt(S.dur);
+  disposeScene();
+  const info=buildMesh(md);                 // centre-relative already
+  buildTracks(it);
+  renderMetrics();renderLoss();renderTranscript();
+  drawErr();drawTL();S.dirty=true;
+  setSub(`${it.id} · ${it.session_key||"—"} · ${it.pred.length} steps @ ${it.hz} Hz · `
+    +`${md.verts.length.toLocaleString()} verts / ${md.faces.length.toLocaleString()} faces`
+    +(info.hasTex?" + texture atlas":" · vertex colours"),"ok");
+}
+async function boot(){
+  buildModelPage();
+  try{
+    const m=await jget("results_site/manifest.json");
+    S.items=m.items||[];
+    if(!S.items.length)throw new Error("manifest has no items");
+    $("sel_item").innerHTML=S.items.map((x,i)=>`<option value="${i}">${esc(x.label||x.id)}</option>`).join("");
+    await loadItem(0);
+  }catch(e){
+    $("empty").style.display="block";
+    document.querySelectorAll("#page-output .controls-bar,#page-output .toggle-bar,#page-output .main-grid")
+      .forEach(n=>n.style.display="none");
+    setSub("No results_site data ("+e.message+") — Model page still available.","err");
+  }
+}
+function setPlay(v){S.playing=v;$("btn_play").textContent=v?"❚❚ Pause":"▶ Play";$("btn_play").classList.toggle("on",v);}
+function seek(t){S.t=clamp(t,0,S.dur);S.dirty=true;if(S.item)updateScene(0.016);drawErr();drawTL();}
+$("btn_play").addEventListener("click",()=>setPlay(!S.playing));
+$("btn_restart").addEventListener("click",()=>{setPlay(false);seek(0);});
+$("btn_reset_pov").addEventListener("click",()=>{const o=VP.orbit;o.tTheta=-0.95;o.tPhi=1.02;o.tDist=S.boxR*3;});
+$("btn_reset_ctrl").addEventListener("click",()=>{const o=VC.orbit;o.tTheta=-0.95;o.tPhi=1.02;o.tDist=S.boxR*3;});
+$("btn_orbit").addEventListener("click",()=>{S.show.orbit=!S.show.orbit;
+  $("t_orbit").checked=S.show.orbit;$("t_orbit").parentElement.classList.toggle("on",S.show.orbit);});
+$("chk_pov").addEventListener("change",e=>{S.povLock=e.target.checked;
+  $("hint_pov").textContent=S.povLock?"first-person · unlock to orbit":"free orbit · drag / wheel";});
+$("scrub").addEventListener("input",e=>seek(+e.target.value/1000*S.dur));
+$("sel_item").addEventListener("change",e=>loadItem(+e.target.value));
+$("sel_speed").addEventListener("change",e=>{S.speed=+e.target.value;});
+$("sel_palette").addEventListener("change",e=>{S.palette=e.target.value;recolor();S.dirty=true;});
+const bindRange=(id,key,lab,f)=>{$(id).addEventListener("input",e=>{
+  S[key]=+e.target.value;$(lab).textContent=f?f(S[key]):S[key];S.dirty=true;});};
+bindRange("rng_trail","trail","lbl_trail",v=>v+" pts");
+bindRange("rng_marker","marker","lbl_marker",v=>v.toFixed(1)+"x");
+bindRange("rng_key","key","lbl_key",v=>v.toFixed(2));
+bindRange("rng_rim","rim","lbl_rim",v=>v.toFixed(2));
+bindRange("rng_fov","fov","lbl_fov",v=>v+"°");
+const tg=(id,k)=>{$(id).addEventListener("change",e=>{
+  S.show[k]=e.target.checked;e.target.parentElement.classList.toggle("on",e.target.checked);S.dirty=true;});};
+tg("t_gt","gt");tg("t_head","head");tg("t_ray","ray");tg("t_ctx","ctx");
+tg("t_dots","dots");tg("t_tex","tex");tg("t_wire","wire");tg("t_orbit","orbit");tg("t_grid","grid");
+$("a_reset").addEventListener("click",()=>{for(const V of [VP,VC]){V.orbit.tTheta=-0.95;V.orbit.tPhi=1.02;V.orbit.tDist=S.boxR*3;}toast("View reset");});
+$("a_rand").addEventListener("click",()=>{for(const V of [VP,VC]){V.orbit.tTheta=Math.random()*Math.PI*2;
+  V.orbit.tPhi=0.35+Math.random()*1.9;V.orbit.tDist=S.boxR*(1.9+Math.random()*2.2);}toast("Randomized camera");});
+$("a_top").addEventListener("click",()=>{VC.orbit.tPhi=0.12;VC.orbit.tTheta=-Math.PI/2;});
+$("a_front").addEventListener("click",()=>{VC.orbit.tPhi=Math.PI/2;VC.orbit.tTheta=-Math.PI/2;});
+$("a_png").addEventListener("click",()=>{VC.renderer.render(VC.scene,VC.cam);
+  const a=document.createElement("a");a.download=`${(S.item&&S.item.id)||"output"}_t${S.t.toFixed(2)}.png`;
+  a.href=VC.renderer.domElement.toDataURL("image/png");a.click();toast("PNG exported");});
+$("a_json").addEventListener("click",()=>{if(!S.item)return;
+  const b=new Blob([JSON.stringify(S.item,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.download=`${S.item.id}.json`;a.href=URL.createObjectURL(b);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Item JSON downloaded");});
+document.addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==="Space"){e.preventDefault();setPlay(!S.playing);}
+  if(e.code==="ArrowRight")seek(S.t+1);
+  if(e.code==="ArrowLeft")seek(S.t-1);});
+window.addEventListener("resize",()=>{VP._h=VC._h=0;VP._w=VC._w=0;S.dirty=true;});
+$("m_expand").addEventListener("click",()=>document.querySelectorAll("details.mod").forEach(d=>d.open=true));
+$("m_collapse").addEventListener("click",()=>document.querySelectorAll("details.mod").forEach(d=>d.open=false));
+
+/* ================= MODEL PAGE (light) ================= */
+const PROV=[
+["Capture","HoloLens 2 gaze, eye-origin and head streams in pottery-local frame","90 Hz, 31 cols","Raw material for every channel below."],
+["Chronology","Schema + NaN gate, stable mergesort, duplicate removal","—","Out-of-order rows would corrupt derivatives."],
+["Dropout gate","Tracking gaps flagged is_dropout; smoothing never bridges them","Δt > 0.10 s","Prevents invented saccades across blind spots."],
+["Denoise","Savitzky–Golay per contiguous non-dropout segment","win 5, poly 2","Keeps curvature while killing jitter."],
+["Resample + kinematics","30 Hz grid; v, a, ω by finite differences","30 Hz","Matches the context/horizon window arithmetic."],
+["Fixation (I-VT)","is_fixation = ¬dropout ∧ ω < thresh","ω < 30 °/s","Supervises the fixation head."],
+["Surface projection","Eye ray ∩ artifact mesh; closest-surface fallback","residual ≤ 5.0 mm","Ground-truth gaze lives on the pot."],
+["Canonical frame","p_norm = (p_mm − bbox_center) / R per artifact","32,768-pt .npz","One geometry for big jars and tiny dogū."],
+["Speech","kotoba-whisper-v2.0-faster (ja) + Silero VAD → e5-large, disk-cached","≤10 s utt, 1024-D","Conditioning at train; silence prior at inference."],
+["Windows","Sliding ctx/horizon; >25 % dropout frames skipped","1.0 / 0.5 / 0.5 s","19,837 train / 6,004 val windows over 380 sessions."]];
+const CTX_ROWS=[
+["0:3","gaze pos_norm","ray-cast proj_x/y/z","pot-relative","Where on the pot the visitor looks now."],
+["3:6","surface normal","surf_nx/ny/nz at hit","unit vector","Which way the pot's skin faces at that spot."],
+["6:9","vel_norm","d(pos_norm)/dt","canonical / s","How fast the looking-spot slides across the surface."],
+["9:12","acc_norm","d(vel_norm)/dt","canonical / s²","Speeding up, braking, or swerving."],
+["12:15","eye_orig_norm","localEyeOrigin*","pot-relative","Where the headset cameras float relative to the pot."],
+["15:18","eye_dir","localEyeDir* (unit)","unit vector","The sight-line the flow anchors its delta to."],
+["18:21","head_pos_norm","localHead*","pot-relative","Where the head physically is."],
+["21:24","head_fwd","localHeadForward* (unit)","unit vector","Which way the face is turned."],
+["24:25","ang_vel_norm","ω / 180 °/s","normalised","Big = jump, small = steady stare."],
+["25:26","incidence_rad","arccos(d_ray · n)","radians","Head-on detail versus grazing silhouette."],
+["26:27","is_fixation","I-VT flag","{0,1}","1 = parked and absorbing detail."],
+["27:1051","e5 utterance","e5-large(active utterance)","1024-D L2","Meaning of what is being said; zeros when silent."],
+["1051:1052","speaking_mask","utterance interval","{0,1}","Separates quiet from deliberately hidden speech."],
+["1052:1053","time_since_onset","(t−s)/(e−s)","[0,1]","Progress dial through the current sentence."]];
+const GEO_ROWS=[
+["cloud_feats","[B,1024,10]","128 global FPS + 896 KD-tree foveal ≤30 mm; pos‖normal‖rgb‖is_foveal","A coarse whole-object sketch plus a dense patch under the eye."],
+["log_gaze_bias","[B,1024]","log(Σ exp(−‖q−p‖²/2σ²)·exp(−Δt/τ)+1e−6), σ=1.5 mm, τ=1.0 s","Fading memory of dwell; becomes an attention bonus."],
+["mesh_points_norm","[B,32768,3]","canonical cache; ÷4 stride inside the marcher (8,192 targets)","The ruler every predicted ray is tested against."],
+["mesh_normals","[B,32768,3]","incidence gate |cos(ray, n)| > 0.35 rejects grazing rim hits","Stops the gaze gluing itself to the silhouette."],
+["vessel_radius_mm / bbox_center","[B] / [B,3]","scale R and offset c of the canonical frame","·R + c returns predictions to true millimetres."],
+["target_speech_emb / has_speech_target","[B,1024] / [B]","e5 vector of future utterance; zero-guarded cosine","Off in silence rather than punishing it."]];
+const FUT_ROWS=[
+["fut_pos_norm / fut_pos_mm","[B,15,3]","hit-position loss (pos), ADE / FDE metrics"],
+["fut_eye_dir / fut_head_fwd","[B,15,3]","angular losses (acos · 0.3 eye / 0.7 head)"],
+["fut_kin[…,18:21]","[B,15,3]","head-position smooth-L1 (weight 2.0)"],
+["fut_fixation","[B,15]","fixation BCE (0.5)"],
+["fut_kin (zero-padded to 1053)","[B,15,1053]","EMA target encoder → Z_tgt (JEPA)"]];
+const LOSS_ROWS=[
+["pos","L2 + Huber(β=0.02) on raycast hits vs canonical GT","2.0"],
+["ang","acos cosine error on eye (0.3) and head (0.7)","2.0"],
+["head_pos","smooth-L1 on bounded head trajectory","2.0"],
+["miss","relu(ray closest-approach − R_HIT)","3.0"],
+["fix","BCE on fixation logits","0.5"],
+["traj_flow / text_flow","rectified-flow velocity MSE","5.0 each"],
+["text","masked CE through frozen Qwen + prefix diversity","1.0"],
+["jepa","VICReg 25·smoothL1 + 25·var(0.5) + 1·cov","0.3"],
+["speech","1 − cos of speech-align head vs e5 (zero-guarded)","0.2"]];
+const GLOSS_ROWS=[
+["Foveation + gaze bias","Sharp centre (896 pts), coarse periphery (128 pts), fading memory of where you already looked."],
+["6-D delta flow","Predict turns, not places: samples stay anchored to where the eye and head already point."],
+["Raycast grounding","Gaze is a sight-line tested against the pot; a ray that misses pays a penalty."],
+["Incidence gate","Only transversal crossings count — grazing rim hits are rejected."],
+["Bounded head pose","The body moves in human-sized steps (≤180 mm/s), never teleports."],
+["JEPA + EMA target","Predict the meaning of the next glance, judged by a slower, steadier copy of yourself."],
+["VICReg","Anti-mumble rule: keep the internal description varied and its ingredients independent."],
+["Frozen Qwen","A fluent narrator shown evidence through the prefix, never taught new words."],
+["Speech dropout zeros","Practising silence, so the model can speak from sight alone."]];
+const NUM_ROWS=[
+["Context / horizon / stride","1.0 s / 0.5 s / 0.5 s @ 30 Hz","d_model / heads","64 / 4"],
+["Cloud (global + foveal)","128 + 896 = 1024","March samples / stride","64 / ÷4"],
+["Flow state / noise","6-D delta / 0.35 smooth","Head step cap","0.03 canonical per tick"],
+["Ray hit radius R_HIT","0.06 canonical","Min cosine incidence","0.35"],
+["Euler steps K","16","EMA τ","0.996"],
+["Text cap","24 tokens","Prefix K / hidden","16 / 1536"],
+["Train windows / objects","19,837 / 8","Held-out objects","UD0411(83), SK0035(91)"]];
+const MODS=[
+{n:"01",t:"Foveated surface encoder",tag:"PTv3 ❄ + fuse",cls:"fz",
+ in:["cloud [B,1024,10]","log_gaze_bias [B,1024]"],out:["context encoder","traj flow (shape s)"],
+ one:"Turns the 1,024-point glance into 64-dim tokens, sharpened where the visitor dwells.",
+ tech:"Frozen PTv3 Sonata emits 1232-d features; a trainable 1232→64 projection fuses with a point-MLP over [pos‖normal‖rgb‖is_foveal]. A gaze-weighted pool softmax(b/0.5)·h broadcasts back, then biased self-attention (4 heads, additive mask clamp(0.5b,−12,6)) refines tokens.",
+ kv:"S [B,1024,64] · s = MLP(mean S) · bias σ 1.5 mm, τ 1.0 s",
+ an:"Your retina: sharp fovea where you look, coarse periphery elsewhere, plus a fading memory of where you already dwelled.",
+ code:"models/encoders.py · FoveatedSurfaceEncoder"},
+{n:"02",t:"Context encoder f_θ",tag:"trainable",cls:"tr",
+ in:["ctx_x [B,30,1053]","surface tokens S","gaze bias","feedback write-back"],out:["JEPA predictor"],
+ one:"Reads the last second of eye, head and speech, then checks it against the surface.",
+ tech:"Linear 1053→64 + LN + GELU, learned positional embedding, two pre-norm Transformer layers, then GazeBiasCrossAttention onto S. GRU-free by necessity: a recurrent map fed a constant input converges to a fixed point.",
+ kv:"Z_ctx [B,30,64] · 2 layers · 4 heads · receives feedback each chunk",
+ an:"Reading the last second of eye movement as a sentence, then checking every word against the object's surface.",
+ code:"models/trajectory_jepa.py · _StepContextEncoder"},
+{n:"03",t:"JEPA latent predictor",tag:"trainable",cls:"tr",
+ in:["Z_ctx [B,30,64]"],out:["traj flow","head rig","text paths","VICReg"],
+ one:"Fifteen queries ask what the next half-second of looking will be like.",
+ tech:"horizon_queries + slot_emb cross-attend to Z_ctx, then a pre-norm FFN. The slot embedding breaks temporal collapse — without it every horizon slot received an identical condition.",
+ kv:"Ẑ [B,15,64] · slot_emb σ 0.02 · health: per-dim std ≥ 0.25",
+ an:"Anticipating the meaning of your next glance, not its pixels.",
+ code:"models/trajectory_jepa.py · _predict_latents"},
+{n:"04",t:"EMA target encoder f̄_θ",tag:"frozen · EMA",cls:"fz",
+ in:["fut_kin (speech silenced)"],out:["VICReg"],
+ one:"A slower, steadier twin judging predictions in latent space.",
+ tech:"Structural copy of f_θ, parameters frozen, EMA-updated each optimizer step, permanently eval. Reads fut_kin zero-padded to ctx width.",
+ kv:"τ = 0.996 · no gradient · Z_tgt [B,15,64]",
+ an:"A slower, steadier copy of yourself used as the reference, so neither of you can cheat by agreeing on a constant.",
+ code:"models/trajectory_jepa.py · update_ema_target"},
+{n:"05",t:"VICReg anti-collapse",tag:"training-only",cls:"fz",
+ in:["Ẑ (predicted)","Z_tgt (EMA)"],out:["total loss"],
+ one:"Keeps the latent description varied and its ingredients independent.",
+ tech:"25·smoothL1(Ẑ,Z_tgt) + 25·½Σrelu(0.5−std) + 1·off-diagonal covariance. The 0.5 hinge is reachable for LayerNorm'd latents; at 1.0 it deadlocked against the similarity term.",
+ kv:"sim 25 · std 25 · cov 1 · hinge 0.5 · outer weight 0.3",
+ an:"An anti-mumble rule: keep the internal description varied and its ingredients independent.",
+ code:"models/trajectory_jepa.py · compute_vicreg_loss"},
+{n:"06",t:"Trajectory flow v_φ",tag:"6-D delta",cls:"tr",
+ in:["Ẑ + slot_emb","global shape s","last_eye / last_head_fwd"],out:["raycast to mesh"],
+ one:"Samples a smooth half-second of eye and head turning as changes from where they already point.",
+ tech:"Rectified flow over x₁ = [Δeye_dir ‖ Δhead_fwd]. Condition [Ẑ+slot ‖ s ‖ last_eye ‖ last_head_fwd] = 134-d anchors every sample. Noise is temporally smooth (4 control points + 15 % jitter) scaled 0.35. Euler K=16, fresh seed per chunk.",
+ kv:"STATE_DIM 6 · noise 0.35 · ctrl 4 · cond 134 · K 16",
+ an:"A person does not teleport between fixations; the flow learns the distribution of plausible turns.",
+ code:"models/trajectory_jepa.py · FlowMatchingHead / solve_flow"},
+{n:"07",t:"Raycast to mesh",tag:"differentiable",cls:"tr",
+ in:["Δ directions","head origin","mesh + normals"],out:["gaze hits","miss penalty"],
+ one:"Shoots the sampled ray at the pot; where it lands is the gaze point. Missing costs loss.",
+ tech:"64-sample march over the ÷4-strided cache. A sample counts only if d < R_HIT AND |cos(ray,normal)| > 0.35. On miss the previous hit is carried forward and relu(d_min − R_HIT) is penalised.",
+ kv:"T 64 · stride 4 · R_HIT 0.06 · min_cos 0.35 · miss_weight 3.0",
+ an:"Gaze lives on the object, never a centimetre off it — and looking at nothing is explicitly punished.",
+ code:"models/encoders.py · raycast_to_mesh"},
+{n:"08",t:"Bounded head rig + fixation",tag:"trainable",cls:"tr",
+ in:["Ẑ [B,15,64]","last head position"],out:["head pose","fixation flags"],
+ one:"The body moves in human-sized steps and a tiny referee says stare or jump.",
+ tech:"head_pos = last_head + cumsum(0.03·tanh(W·Ẑ)). The tanh cap bounds translation to ≈6 mm/tick at R=200 (≤180 mm/s), supervised by smooth-L1 against fut_kin[…,18:21].",
+ kv:"HEAD_STEP_MAX 0.03 · head_pos_weight 2.0 · fix BCE 0.5",
+ an:"Eyes ride on a head: swing round to the far rim and the head turns and shifts too.",
+ code:"models/trajectory_jepa.py · AuxKinematicHead"},
+{n:"09",t:"Surface descriptor",tag:"trainable",cls:"tr",
+ in:["surface tokens S","gaze bias"],out:["text resampler"],
+ one:"A learned gaze-weighted summary of colour and texture at the fixation.",
+ tech:"desc = MLP(softmax(b/0.5)·S) appended as one extra token before the text resampler, giving the narrator visual evidence without any hand-written descriptor.",
+ kv:"desc_proj 64→64→64 · token [B,1,64]",
+ an:"Handing the narrator a swatch of the exact patch the eye is resting on.",
+ code:"models/trajectory_jepa.py · _surface_desc"},
+{n:"10",t:"Text conditioning",tag:"two branches",cls:"tr",
+ in:["Ẑ","surface_desc","GT utterance (train)"],out:["frozen Qwen prefix"],
+ one:"A rehearsed sentence and a sampled one — both one clean Japanese breath.",
+ tech:"Resampler: 16 learned latents attend [Ẑ ‖ surface_desc] → prefix [B,16,1536], masked CE through the frozen LM. Flow: rectified flow over K=16 real Qwen embeddings at unit RMS. Generation capped at 24 tokens.",
+ kv:"K 16 · emb_rms ≈ 0.026 · cap 24 · diversity 0.5·relu(0.25−std)",
+ an:"Two ways to speak: rehearse the one best sentence, or sample from everything a person might say.",
+ code:"models/text_heads.py · PerceiverResampler"},
+{n:"11",t:"Frozen Qwen decoder",tag:"frozen ❄",cls:"fz",
+ in:["soft prefix [B,16,1536]"],out:["timestamped commentary"],
+ one:"A fluent narrator shown evidence through the prefix — taught nothing.",
+ tech:"Qwen2.5-1.5B-Instruct bf16, every parameter requires_grad=False, LoRA removed. Layout [prefix][prompt] identical in CE and generation; per-token RMS calibration; Japanese gate plus one greedy retry.",
+ kv:"1.5 B frozen · 1536 hidden · calibration emb_rms/rms(p)",
+ an:"A fluent narrator who already knows Japanese and must be shown what was seen.",
+ code:"models/text_heads.py · generate_from_prefix"},
+{n:"12",t:"Closed-loop rollout",tag:"inference",cls:"tr",
+ in:["gaze hits","head rig","fixation"],out:["context write-back","p_mm on mesh"],
+ one:"Half-second chunks, each re-deciding from where the body now is.",
+ tech:"Per chunk: re-encode the sliding window, solve the flow with a fresh seed, raycast, emit. The write-back stores hit/vel/acc/eye_dir/head_fwd/head_pos; speech channels stay zero.",
+ kv:"H 15 · text every 5 s · seed + 1000·c · dt 1/30",
+ an:"Proprioception: after each half-second of looking, the body knows where it now is.",
+ code:"models/trajectory_jepa.py · chunked_flow_rollout"}];
+
+function tbl(el,head,rows,monoCols){
+  $(el).innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>`+
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${monoCols.includes(i)?"m":(i===r.length-1?"d":"")}">${esc(c)}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+}
+function cutSVG(m){
+  const ins=m.in,outs=m.out,rows=Math.max(ins.length,outs.length,1);
+  const BH=44,GAP=16,W=820,H=rows*(BH+GAP)+40,cy=H/2;
+  const yFor=(i,n)=>cy-(n-1)*(BH+GAP)/2+i*(BH+GAP);
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%">
+  <defs><marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+  <path d="M0 0L10 5L0 10z" fill="#a89e92"/></marker></defs>`;
+  ins.forEach((s,i)=>{const y=yFor(i,ins.length);
+    g+=`<rect x="10" y="${y-BH/2}" width="250" height="${BH}" rx="6" fill="#fff" stroke="#ddd8d0" stroke-width="1.2"/>
+      <text class="ns" x="22" y="${y+4}" font-size="11.5">${esc(s)}</text>
+      <path d="M 260 ${y} C 300 ${y}, 310 ${cy}, 340 ${cy}" fill="none" stroke="#a89e92" stroke-width="1.3" marker-end="url(#ca)"/>`;});
+  outs.forEach((s,i)=>{const y=yFor(i,outs.length);
+    g+=`<path d="M 480 ${cy} C 510 ${cy}, 520 ${y}, 560 ${y}" fill="none" stroke="#a89e92" stroke-width="1.3" marker-end="url(#ca)"/>
+      <rect x="560" y="${y-BH/2}" width="250" height="${BH}" rx="6" fill="#fff" stroke="#ddd8d0" stroke-width="1.2"/>
+      <text class="ns" x="572" y="${y+4}" font-size="11.5">${esc(s)}</text>`;});
+  g+=`<rect x="340" y="${cy-30}" width="140" height="60" rx="8" fill="#fdf6f2" stroke="#9c4a2f" stroke-width="1.8"/>
+    <text class="nt" x="352" y="${cy-6}" font-size="12">${esc(m.n)}</text>
+    <text class="ns" x="352" y="${cy+12}" font-size="10.5">${esc(m.t.slice(0,20))}</text></svg>`;
+  return g;
+}
+function buildModelPage(){
+  tbl("tbl_prov",["Stage","Operation","Constant / gate","Why it matters"],PROV,[2]);
+  tbl("tbl_ctx",["Slice","Channel","Raw source","Unit","In plain words"],CTX_ROWS,[0]);
+  tbl("tbl_geo",["Tensor","Shape","How it is built","In plain words"],GEO_ROWS,[0,1]);
+  tbl("tbl_fut",["Tensor","Shape","Consumed by"],FUT_ROWS,[0,1]);
+  tbl("tbl_loss",["Term","Definition","Weight"],LOSS_ROWS,[0,2]);
+  tbl("tbl_gloss",["Idea","Plain language"],GLOSS_ROWS,[]);
+  tbl("tbl_num",["Quantity","Value","Quantity","Value"],NUM_ROWS,[1,3]);
+  $("mods").innerHTML=MODS.map((m,i)=>`<details class="mod"${i<2?" open":""}>
+    <summary><span class="mod-n">${m.n}</span>${esc(m.t)}<span class="mod-tag ${m.cls}">${esc(m.tag)}</span></summary>
+    <div class="mod-body">
+      <div class="mod-cut">${cutSVG(m)}</div>
+      <p class="one"><b>In one sentence.</b> ${esc(m.one)}</p>
+      <div class="tech"><span class="tl">Technical</span>${esc(m.tech)}</div>
+      <p class="kv">key parameters — ${esc(m.kv)}</p>
+      <div class="analogy"><b>Like…</b> ${esc(m.an)}</div>
+      <p class="code-ref">${esc(m.code)}</p>
+    </div></details>`).join("");
+  $("diagram").innerHTML=diagramSVG();
+}
+function diagramSVG(){
+  const CW=232,CH=90,RX=[16,296,576,856,1136],RY=[52,162,272,382,492];
+  const N={
+    cloud:{c:0,r:0,t:"cloud [B,1024,10]",s:"128 global + 896 foveal",s2:"xyz‖n‖rgb‖foveal",k:"d"},
+    bias:{c:0,r:1,t:"log_gaze_bias [B,1024]",s:"dwell kernel σ1.5 τ1.0",s2:"log(I+ε)",k:"d"},
+    ctx:{c:0,r:2,t:"ctx_x [B,30,1053]",s:"27 kin ‖ 1024 e5 ‖ 2",s2:"1.0 s @ 30 Hz",k:"d"},
+    E1:{c:1,r:0,t:"PTv3 ❄ + foveated enc",s:"S [B,1024,64]",s2:"s = MLP(mean S)",k:"t"},
+    E2:{c:1,r:2,t:"context encoder f_θ",s:"Transformer ×2 + cross",s2:"Z_ctx [B,30,64]",k:"t"},
+    L1:{c:2,r:0,t:"JEPA predictor",s:"queries + slot_emb",s2:"Ẑ [B,15,64]",k:"t"},
+    L2:{c:2,r:2,t:"EMA target ❄",s:"τ = 0.996",s2:"Z_tgt [B,15,64]",k:"f"},
+    L3:{c:2,r:4,t:"VICReg",s:"25 sim · 25 var · 1 cov",s2:"anti-collapse",k:"f"},
+    G1:{c:3,r:0,t:"traj flow v_φ (6-D)",s:"cond 134 · noise 0.35",s2:"Δeye ‖ Δhead_fwd",k:"t"},
+    G3:{c:3,r:1,t:"head rig + fixation",s:"0.03·tanh cumsum",s2:"bounded translation",k:"t"},
+    G2:{c:3,r:3,t:"raycast to mesh",s:"T64 · incidence gate",s2:"miss penalty + carry",k:"t"},
+    G5:{c:3,r:4,t:"text: resampler + flow",s:"[Ẑ ‖ surface_desc]",s2:"24-token cap",k:"t"},
+    QW:{c:4,r:4,t:"Qwen2.5-1.5B ❄",s:"[prefix][prompt]",s2:"RMS-calibrated",k:"f"},
+    O1:{c:4,r:0,t:"rollout",s:"H=15 feedback loop",s2:"body state written back",k:"d"},
+    O2:{c:4,r:1,t:"p_mm on mesh",s:"·R + bbox_center",s2:"upright once",k:"d"},
+    O3:{c:4,r:2,t:"commentary",s:"[t0–t1] JA / 5 s",s2:"model output only",k:"d"}};
+  const E=[["cloud","E1","foveated points"],["bias","E1","dwell weighting"],["bias","E2","gaze cross-attn"],
+    ["ctx","E2","kin + speech"],["E1","E2","surface tokens"],["E2","L1","temporal context"],
+    ["L2","L3","target stats"],["L1","G1","future latents"],["E1","G1","global shape s"],
+    ["L1","G3","head + fix"],["G1","G2","Δ directions"],["G3","G2","head origin"],
+    ["G2","O1","on-surface hits"],["G3","O1","head rig"],["L1","G5","semantic latents"],
+    ["G5","QW","soft prefix"],["QW","O3","timestamped JA"],["O1","O2","metric trajectory"],
+    ["O1","E2","generated state feedback","bus"]];
+  const COL={t:"#9c4a2f",f:"#5a6b7a",d:"#a89e92"};
+  const box=id=>{const n=N[id];return{x:RX[n.c],y:RY[n.r],w:CW,h:CH,cx:RX[n.c]+CW/2,cy:RY[n.r]+CH/2};};
+  let g=`<svg viewBox="0 0 1400 600" width="100%">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+  <path d="M0 0L10 5L0 10z" fill="#a89e92"/></marker></defs>`;
+  ["INPUTS","ENCODERS","LATENT","GENERATION","OUTPUTS"].forEach((h,i)=>{
+    g+=`<text class="colh" x="${RX[i]}" y="32">${h}</text>`;});
+  for(const e of E){
+    const A=box(e[0]),B=box(e[1]);let d,lx,ly,anch="middle",dash="";
+    if(e[3]==="bus"){const y=572;d=`M ${A.x+A.w} ${A.cy} H 1382 V ${y} H ${B.cx} V ${B.y+B.h}`;
+      lx=(1382+B.cx)/2;ly=y+15;dash=' stroke-dasharray="6 4"';}
+    else if(N[e[0]].c===N[e[1]].c){d=`M ${A.cx} ${A.y+A.h} V ${B.y}`;lx=A.cx+8;ly=(A.y+A.h+B.y)/2+4;anch="start";}
+    else{const sx=A.x+A.w,sy=A.cy,tx=B.x,ty=B.cy,dx=(tx-sx)*.45;
+      d=`M ${sx} ${sy} C ${sx+dx} ${sy}, ${tx-dx} ${ty}, ${tx} ${ty}`;lx=(sx+tx)/2;ly=(sy+ty)/2-7;}
+    g+=`<path d="${d}" fill="none" stroke="#a89e92" stroke-width="1.4"${dash} marker-end="url(#ar)"/>`;
+    g+=`<text class="lbl" x="${lx}" y="${ly}" text-anchor="${anch}">${e[2]}</text>`;}
+  for(const id in N){const n=N[id],b=box(id);
+    const da=n.k==="f"?' stroke-dasharray="6 4"':"";
+    g+=`<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#fff" stroke="${COL[n.k]}" stroke-width="1.5"${da}/>
+      <text class="nt" x="${b.x+11}" y="${b.y+25}">${n.t}</text>
+      <text class="ns" x="${b.x+11}" y="${b.y+46}">${n.s}</text>
+      <text class="ns" x="${b.x+11}" y="${b.y+65}">${n.s2}</text></g>`;}
+  return g+"</svg>";
+}
+boot();
+})();
+</script>
+</body>
+</html>
