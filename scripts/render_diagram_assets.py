@@ -809,6 +809,165 @@ def _extract_foveated_cloud(surf: np.ndarray, ctx: np.ndarray,
         fov_pts = fov_pts[::max(1, len(fov_pts) // max_fov_pts)]
     return global_cloud, fov_pts
 
+def _compute_log_gaze_bias(
+    pts: np.ndarray,
+    ctx_hits: np.ndarray,
+    ctx_times_sec: Optional[np.ndarray] = None,
+    sigma_mm: float = 8.0,
+    tau_sec: float = 1.0,
+    eps: float = 1e-6,
+) -> np.ndarray:
+    """Compute b_i = log(sum_t exp(-||q_i - p_t||^2 / (2*sigma^2)) * exp(-(t_0 - t)/tau) + eps)."""
+    pts_arr = np.asarray(pts, dtype=np.float32)
+    if len(pts_arr) == 0:
+        return np.zeros((0,), dtype=np.float32)
+
+    hits_arr = np.asarray(ctx_hits, dtype=np.float32)
+    if hits_arr.ndim != 2 or len(hits_arr) == 0:
+        return np.full((len(pts_arr),), math.log(eps), dtype=np.float32)
+
+    T = len(hits_arr)
+    if ctx_times_sec is not None and len(ctx_times_sec) == T:
+        t_arr = np.asarray(ctx_times_sec, dtype=np.float32)
+    else:
+        # Fallback if explicit timestamps aren't stored: assume ~30 Hz ending at t0 = 0
+        t_arr = np.arange(T, dtype=np.float32) / 30.0
+    t0 = float(t_arr[-1])
+    age = np.maximum(t0 - t_arr, 0.0)
+
+    # Spatial-weight matrix sw: [N_pts, T] and temporal-weight vector tw: [T]
+    diff2 = np.sum((pts_arr[:, None, :] - hits_arr[None, :, :]) ** 2, axis=-1)
+    sw = np.exp(-diff2 / max(2.0 * (sigma_mm ** 2), 1e-8))
+    tw = np.exp(-age / max(tau_sec, 1e-8))
+
+    dwell_mass = sw @ tw
+    return np.log(np.maximum(dwell_mass + eps, eps)).astype(np.float32)
+
+def render_selected_log_gaze_bias(
+    ax3d,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    selection: str = "foveated",
+    sigma_mm: float = 8.0,
+    tau_sec: float = 1.0,
+    elev: float = 14.0,
+    azim: float = -58.0,
+    title_size: float = 13.5,
+    cbar_label_size: float = 10.5,
+    show_ctx: bool = True,
+) -> None:
+    """Plot ONLY selected points color-coded by fading log_gaze_bias (b_i)."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    ctx_t = r3.get("ctx_t_sec") or r3.get("ctx_times_sec") or r3.get("timestamps_sec")
+    verts, faces, vcols, surf = get_aligned_pair(pay, mesh_data)
+
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    if selection == "foveated":
+        sel_pts = fov_pts
+        sel_name = "foveated (<=60mm)"
+    elif selection == "cloud":
+        sel_pts = global_cloud
+        sel_name = "sampled cloud"
+    else:
+        sel_pts = np.vstack([p for p in (global_cloud, fov_pts) if len(p) > 0]) if (len(global_cloud) or len(fov_pts)) else surf
+        sel_name = "cloud + foveated"
+
+    bias = _compute_log_gaze_bias(sel_pts, ctx, ctx_times_sec=ctx_t, sigma_mm=sigma_mm, tau_sec=tau_sec)
+    vmin = float(np.min(bias)) if len(bias) else math.log(1e-6)
+    vmax = float(np.max(bias)) if len(bias) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    sc = ax3d.scatter(
+        sel_pts[:, 0], sel_pts[:, 1], sel_pts[:, 2],
+        s=15.0 if selection == "foveated" else 9.0,
+        c=bias, cmap="inferno", vmin=vmin, vmax=vmax,
+        alpha=0.92, depthshade=False
+    )
+    if show_ctx and len(ctx) > 0:
+        ax3d.plot(ctx[:, 0], ctx[:, 1], ctx[:, 2], c="#0284c7", lw=2.2, alpha=0.80, zorder=8, label="ctx gaze")
+        ax3d.scatter(*ctx[-1], s=85, c="#22c55e", marker="*", edgecolors="#111827",
+                     linewidths=0.6, alpha=0.95, depthshade=False, zorder=9, label="latest hit (t0)")
+
+    bounds = sel_pts if len(ctx) == 0 else np.vstack([sel_pts, ctx])
+    clean3d(ax3d, bounds, elev=elev, azim=azim, margin=0.03)
+
+    cbar = ax3d.get_figure().colorbar(sc, ax=ax3d, shrink=0.72, pad=0.04)
+    cbar.set_label("log_gaze_bias  b_i", fontsize=cbar_label_size)
+    cbar.ax.tick_params(labelsize=cbar_label_size - 1.0)
+
+    ax3d.set_title(
+        f"Selected ({sel_name}, n={len(sel_pts)}) · log_gaze_bias\n"
+        f"σ={sigma_mm:g} mm, τ={tau_sec:g} s · range [{vmin:.1f}, {vmax:.1f}]",
+        fontsize=title_size, pad=10
+    )
+
+def render_input_gaze_log_bias(
+    ax3d,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    scope: str = "input_all",
+    sigma_mm: float = 8.0,
+    tau_sec: float = 1.0,
+    elev: float = 14.0,
+    azim: float = -58.0,
+    title_size: float = 13.5,
+    cbar_label_size: float = 10.5,
+    leg_size: float = 9.5,
+) -> None:
+    """Plot input context gaze (ctx) and input surface points colored by log_gaze_bias."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    ctx_t = r3.get("ctx_t_sec") or r3.get("ctx_times_sec") or r3.get("timestamps_sec")
+    verts, faces, vcols, surf = get_aligned_pair(pay, mesh_data)
+
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    if scope == "foveated":
+        pts = fov_pts
+        scope_label = "input foveated (<=60mm)"
+    elif scope == "cloud":
+        pts = global_cloud
+        scope_label = "input sampled cloud"
+    else:
+        combined = [p for p in (global_cloud, fov_pts) if len(p) > 0]
+        pts = np.unique(np.vstack(combined), axis=0) if combined else surf
+        scope_label = "input cloud + foveated"
+
+    bias = _compute_log_gaze_bias(pts, ctx, ctx_times_sec=ctx_t, sigma_mm=sigma_mm, tau_sec=tau_sec)
+    vmin = float(np.min(bias)) if len(bias) else math.log(1e-6)
+    vmax = float(np.max(bias)) if len(bias) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    sc = ax3d.scatter(
+        pts[:, 0], pts[:, 1], pts[:, 2],
+        s=14.0 if scope == "foveated" else 8.5,
+        c=bias, cmap="plasma", vmin=vmin, vmax=vmax,
+        alpha=0.92, depthshade=False, label="input pts (log_gaze_bias)"
+    )
+
+    if len(ctx) > 0:
+        ax3d.plot(ctx[:, 0], ctx[:, 1], ctx[:, 2], c="#0ea5e9", lw=2.8, alpha=0.90,
+                  zorder=8, label="input ctx gaze")
+        ax3d.scatter(*ctx[0], s=44, c="#111827", marker="o", alpha=0.92,
+                     depthshade=False, zorder=9, label="ctx start")
+        ax3d.scatter(*ctx[-1], s=110, c="#22c55e", marker="*", edgecolors="#111827",
+                     linewidths=0.7, alpha=0.95, depthshade=False, zorder=10, label="ctx end (t0)")
+
+    bounds = pts if len(ctx) == 0 else np.vstack([pts, ctx])
+    clean3d(ax3d, bounds, elev=elev, azim=azim, margin=0.03)
+
+    cbar = ax3d.get_figure().colorbar(sc, ax=ax3d, shrink=0.72, pad=0.04)
+    cbar.set_label("input log_gaze_bias  b_i", fontsize=cbar_label_size)
+    cbar.ax.tick_params(labelsize=cbar_label_size - 1.0)
+
+    ax3d.legend(fontsize=leg_size, frameon=True, facecolor="white", framealpha=0.92, loc="upper left")
+    ax3d.set_title(
+        f"INPUT GAZE BIAS · {scope_label} (n={len(pts)})\n"
+        f"ctx={len(ctx)}f · σ={sigma_mm:g} mm, τ={tau_sec:g} s · [{vmin:.1f}, {vmax:.1f}]",
+        fontsize=title_size, pad=10
+    )
 
 def render_input_cloud(ax3d, pay: Dict[str, Any], mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
                        mode: str = "mesh", title_size: float = 13.5, leg_size: float = 10.0) -> None:
@@ -1004,6 +1163,150 @@ def render_16_views_individual(obj_dir: Path, obj: str, pay: Dict[str, Any],
             saved[mode].append(p)
     return saved
 
+def render_input_gaze_log_bias_16(
+    obj_dir: Path,
+    obj: str,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    captions: Dict[str, str],
+    scope: str = "input_all",
+    sigma_mm: float = 8.0,
+    tau_sec: float = 1.0,
+) -> List[Path]:
+    """Render input log_gaze_bias across all 16 VIEWS_16 directions into <obj_dir>/input_views_16."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    ctx_t = r3.get("ctx_t_sec") or r3.get("ctx_times_sec") or r3.get("timestamps_sec")
+    _, _, _, surf = get_aligned_pair(pay, mesh_data)
+
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    if scope == "foveated":
+        pts = fov_pts
+        scope_tag = "fov"
+    elif scope == "cloud":
+        pts = global_cloud
+        scope_tag = "cloud"
+    else:
+        combined = [p for p in (global_cloud, fov_pts) if len(p) > 0]
+        pts = np.unique(np.vstack(combined), axis=0) if combined else surf
+        scope_tag = "all"
+
+    bias = _compute_log_gaze_bias(pts, ctx, ctx_times_sec=ctx_t, sigma_mm=sigma_mm, tau_sec=tau_sec)
+    vmin = float(np.min(bias)) if len(bias) else math.log(1e-6)
+    vmax = float(np.max(bias)) if len(bias) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    bounds = pts if len(ctx) == 0 else np.vstack([pts, ctx])
+    out_sub = obj_dir / "input_views_16"
+    out_sub.mkdir(parents=True, exist_ok=True)
+    saved: List[Path] = []
+
+    for idx, (vlabel, elev, azim) in enumerate(VIEWS_16, start=1):
+        fig = plt.figure(figsize=(8.6, 7.6))
+        ax = fig.add_subplot(111, projection="3d")
+        sc = ax.scatter(
+            pts[:, 0], pts[:, 1], pts[:, 2],
+            s=14.0 if scope == "foveated" else 8.5,
+            c=bias, cmap="plasma", vmin=vmin, vmax=vmax,
+            alpha=0.92, depthshade=False, label="input pts (log_gaze_bias)"
+        )
+        if len(ctx) > 0:
+            ax.plot(ctx[:, 0], ctx[:, 1], ctx[:, 2], c="#0ea5e9", lw=2.6, alpha=0.90,
+                    zorder=8, label="ctx gaze")
+            ax.scatter(*ctx[-1], s=95, c="#22c55e", marker="*", edgecolors="#111827",
+                       linewidths=0.7, alpha=0.95, depthshade=False, zorder=9, label="latest (t0)")
+        clean3d(ax, bounds, elev=elev, azim=azim, margin=0.03)
+        cbar = fig.colorbar(sc, ax=ax, shrink=0.72, pad=0.04)
+        cbar.set_label("input log_gaze_bias  b_i", fontsize=10.5)
+        cbar.ax.tick_params(labelsize=9.5)
+        if idx == 1:
+            ax.legend(fontsize=9.2, frameon=True, facecolor="white", framealpha=0.92, loc="upper left")
+        ax.set_title(
+            f"{obj} · INPUT BIAS ({scope_tag}) {vlabel}\nσ={sigma_mm:g}mm, τ={tau_sec:g}s [{vmin:.1f}, {vmax:.1f}]",
+            fontsize=12.5, fontweight="bold", pad=8
+        )
+        p = save_fig(
+            fig, out_sub, f"input_bias_{scope_tag}_view_{idx:02d}", captions,
+            f"Figure ({obj}, Input log_gaze_bias {scope_tag}, {vlabel}): Input dwell bias across all 16 directions."
+        )
+        saved.append(p)
+    return saved
+
+
+def render_output_gaze_log_bias_16(
+    obj_dir: Path,
+    obj: str,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    captions: Dict[str, str],
+    scope: str = "all",
+    sigma_mm: float = 8.0,
+    tau_sec: float = 1.0,
+) -> List[Path]:
+    """Render output log_gaze_bias across all 16 VIEWS_16 directions into <obj_dir>/views_16."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    pred = np.asarray(r3.get("pred_pos_mm") or [], np.float32)
+    gt = np.asarray(r3.get("gt_pos_mm") or [], np.float32)
+    head = np.asarray(r3.get("head_pos_mm") or [], np.float32)
+    ctx_t = r3.get("ctx_t_sec") or r3.get("ctx_times_sec") or r3.get("timestamps_sec")
+    verts, _, _, surf = get_aligned_pair(pay, mesh_data)
+
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    if scope == "foveated":
+        pts = fov_pts
+        scope_tag = "fov"
+    elif scope == "cloud":
+        pts = global_cloud
+        scope_tag = "cloud"
+    else:
+        combined = [p for p in (global_cloud, fov_pts) if len(p) > 0]
+        pts = np.unique(np.vstack(combined), axis=0) if combined else surf
+        scope_tag = "all"
+
+    bias = _compute_log_gaze_bias(pts, ctx, ctx_times_sec=ctx_t, sigma_mm=sigma_mm, tau_sec=tau_sec)
+    vmin = float(np.min(bias)) if len(bias) else math.log(1e-6)
+    vmax = float(np.max(bias)) if len(bias) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    bound_pts = _compute_bounds((verts, np.empty((0, 3), np.int32), None), pts, pred, gt, head)
+    out_sub = obj_dir / "views_16"
+    out_sub.mkdir(parents=True, exist_ok=True)
+    saved: List[Path] = []
+
+    for idx, (vlabel, elev, azim) in enumerate(VIEWS_16, start=1):
+        fig = plt.figure(figsize=(8.6, 7.6))
+        ax = fig.add_subplot(111, projection="3d")
+        sc = ax.scatter(
+            pts[:, 0], pts[:, 1], pts[:, 2],
+            s=14.0 if scope == "foveated" else 8.5,
+            c=bias, cmap="inferno", vmin=vmin, vmax=vmax,
+            alpha=0.90, depthshade=False, label="pts (log_gaze_bias)"
+        )
+        if len(gt) > 1:
+            ax.plot(gt[::3, 0], gt[::3, 1], gt[::3, 2], c="#334155", lw=1.5, ls="--",
+                    alpha=0.50, zorder=5, label="GT gaze")
+        draw_head_and_sightlines(ax, head, pred, head_lw=2.2, head_alpha=0.85, ray_alpha=0.25, n_rays=12)
+        if len(pred) > 1:
+            path3d(ax, pred, lw=2.2, cmap="turbo", alpha=0.55, zorder=9)
+        clean3d(ax, bound_pts, elev=elev, azim=azim, margin=0.02)
+        cbar = fig.colorbar(sc, ax=ax, shrink=0.72, pad=0.04)
+        cbar.set_label("log_gaze_bias  b_i", fontsize=10.5)
+        cbar.ax.tick_params(labelsize=9.5)
+        if idx == 1:
+            ax.legend(fontsize=9.2, frameon=True, facecolor="white", framealpha=0.92, loc="upper left")
+        ax.set_title(
+            f"{obj} · OUTPUT BIAS ({scope_tag}) {vlabel}\nσ={sigma_mm:g}mm, τ={tau_sec:g}s [{vmin:.1f}, {vmax:.1f}]",
+            fontsize=12.5, fontweight="bold", pad=8
+        )
+        p = save_fig(
+            fig, out_sub, f"bias_{scope_tag}_view_{idx:02d}", captions,
+            f"Figure ({obj}, Output log_gaze_bias {scope_tag}, {vlabel}): Output rollout with dwell bias across all 16 directions."
+        )
+        saved.append(p)
+    return saved
 
 def render_instruction_prompt(axtxt, title_size: float = 13.5, body_size: float = 11.5, meta_size: float = 10.5) -> None:
     axtxt.axis("off")
@@ -1210,6 +1513,223 @@ def _align_mesh_to_surface(verts: np.ndarray, surf_pts: np.ndarray) -> np.ndarra
     R_best, sc_best, t_best = best_xform
     return (sc_best * (verts @ R_best.T) + t_best).astype(np.float32)
 
+def _compute_output_gaze_heatmap(
+    pts: np.ndarray,
+    pred_pos: np.ndarray,
+    pred_fix_prob: Optional[np.ndarray] = None,
+    sigma_mm: float = 8.0,
+    log_scale: bool = True,
+    eps: float = 1e-6,
+) -> np.ndarray:
+    """Compute surface heatmap intensity from predicted rollout trajectory pred_pos_mm."""
+    pts_arr = np.asarray(pts, dtype=np.float32)
+    if len(pts_arr) == 0:
+        return np.zeros((0,), dtype=np.float32)
+
+    pred_arr = np.asarray(pred_pos, dtype=np.float32)
+    if pred_arr.ndim != 2 or len(pred_arr) == 0:
+        out = np.zeros((len(pts_arr),), dtype=np.float32)
+        return np.log(out + eps) if log_scale else out
+
+    if pred_fix_prob is not None and len(pred_fix_prob) == len(pred_arr):
+        weights = np.clip(np.asarray(pred_fix_prob, dtype=np.float32), 0.0, 1.0)
+        if float(weights.sum()) <= 1e-6:
+            weights = np.ones((len(pred_arr),), dtype=np.float32)
+    else:
+        weights = np.ones((len(pred_arr),), dtype=np.float32)
+
+    # Subsample long rollouts if needed so distance matrix stays fast and memory-safe
+    if len(pred_arr) > 450:
+        idx = np.linspace(0, len(pred_arr) - 1, 450, dtype=int)
+        pred_arr = pred_arr[idx]
+        weights = weights[idx]
+
+    diff2 = np.sum((pts_arr[:, None, :] - pred_arr[None, :, :]) ** 2, axis=-1)
+    kern = np.exp(-diff2 / max(2.0 * (sigma_mm ** 2), 1e-8))
+    heat = kern @ weights
+
+    if log_scale:
+        return np.log(np.maximum(heat + eps, eps)).astype(np.float32)
+    return heat.astype(np.float32)
+
+def _draw_heatmap_only_geometry(
+    ax3d,
+    verts: np.ndarray,
+    faces: np.ndarray,
+    pts: np.ndarray,
+    heat_vals: np.ndarray,
+    vmin: float,
+    vmax: float,
+    mode: str = "points",
+    cmap: str = "hot",
+    alpha: float = 0.92,
+    max_tris: int = 6000,
+) -> None:
+    """Draw ONLY the point cloud or mesh painted with heat_vals — no lines, rays, or markers."""
+    norm = matplotlib.colors.Normalize(vmin=vmin, vmax=vmax, clip=True)
+    cm = plt.get_cmap(cmap)
+
+    if mode == "mesh" and verts.ndim == 2 and len(verts) > 0 and faces.ndim == 2 and len(faces) > 0:
+        valid = (faces >= 0).all(axis=1) & (faces.max(axis=1) < len(verts))
+        faces = faces[valid]
+        if len(faces) > max_tris:
+            step = max(1, len(faces) // max_tris)
+            faces = faces[::step]
+        tris = verts[faces]
+
+        # Interpolate/map per-vertex heat onto triangle faces
+        if len(pts) == len(verts) and len(heat_vals) == len(verts):
+            f_heat = heat_vals[faces].mean(axis=1)
+        elif len(pts) > 0 and len(heat_vals) > 0:
+            centroids = tris.mean(axis=1)
+            q_sub = pts[:: max(1, len(pts) // 2048)]
+            h_sub = heat_vals[:: max(1, len(pts) // 2048)]
+            diff2 = np.sum((centroids[:, None, :] - q_sub[None, :, :]) ** 2, axis=-1)
+            nn = np.argmin(diff2, axis=1)
+            f_heat = h_sub[nn]
+        else:
+            f_heat = np.full((len(tris),), vmin, dtype=np.float32)
+
+        base = cm(norm(f_heat))[:, :3].astype(np.float32)
+        fcolors = _compute_shaded_face_colors(tris, base, alpha=alpha)
+        poly = Poly3DCollection(
+            tris,
+            facecolors=fcolors,
+            edgecolors="none",
+            linewidths=0.0,
+            shade=False,
+        )
+        ax3d.add_collection3d(poly)
+        return
+
+    if len(pts) > 0:
+        ax3d.scatter(
+            pts[:, 0], pts[:, 1], pts[:, 2],
+            s=10.0, c=heat_vals, cmap=cmap, norm=norm,
+            alpha=alpha, depthshade=False, edgecolors="none"
+        )
+
+
+def render_output_heatmap_4views(
+    ax_placeholder,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    subgrid_spec: Any,
+    mode: str = "points",
+    sigma_mm: float = 8.0,
+    wspace: float = 0.04,
+    hspace: float = 0.24,
+    header_y_pad: float = 0.025,
+    header_size: float = 14.0,
+    view_title_size: float = 12.5,
+    cbar_label_size: float = 10.0,
+) -> None:
+    """Render 4-view (Front/Back/Top/Side) heatmap on point cloud or mesh only."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    pred = np.asarray(r3.get("pred_pos_mm") or [], np.float32)
+    steps = pay.get("steps") or []
+    fix_prob = np.array([s.get("pred_fix_prob", 1.0) for s in steps], dtype=np.float32) if steps else None
+
+    verts, faces, vcols, surf = get_aligned_pair(pay, mesh_data)
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    combined = [p for p in (global_cloud, fov_pts) if len(p) > 0]
+    pts = np.unique(np.vstack(combined), axis=0) if combined else surf
+
+    heat = _compute_output_gaze_heatmap(pts, pred, pred_fix_prob=fix_prob, sigma_mm=sigma_mm, log_scale=True)
+    vmin = float(np.min(heat)) if len(heat) else math.log(1e-6)
+    vmax = float(np.max(heat)) if len(heat) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    bound_pts = verts if (mode == "mesh" and len(verts) > 0) else pts
+
+    fig = ax_placeholder.get_figure()
+    pos = subgrid_spec.get_position(fig)
+    ax_placeholder.remove()
+    sub_gs = subgrid_spec.subgridspec(2, 2, wspace=wspace, hspace=hspace)
+
+    for idx, (vname, elev, azim) in enumerate(MULTI_VIEWS):
+        vax = fig.add_subplot(sub_gs[idx // 2, idx % 2], projection="3d")
+        _draw_heatmap_only_geometry(
+            vax, verts, faces, pts, heat, vmin=vmin, vmax=vmax,
+            mode=mode, cmap="hot", alpha=0.92, max_tris=6000
+        )
+        clean3d(vax, bound_pts, elev=elev, azim=azim, margin=0.02)
+        vax.set_title(vname, fontsize=view_title_size, fontweight="bold", pad=4)
+
+    norm = matplotlib.colors.Normalize(vmin=vmin, vmax=vmax, clip=True)
+    sm = matplotlib.cm.ScalarMappable(norm=norm, cmap=plt.get_cmap("hot"))
+    sm.set_array([])
+    cbar = fig.colorbar(sm, ax=fig.axes, shrink=0.62, pad=0.02)
+    cbar.set_label("log output heat", fontsize=cbar_label_size)
+    cbar.ax.tick_params(labelsize=cbar_label_size - 1.0)
+
+    fig.text(
+        pos.x0 + pos.width / 2.0, pos.y1 + header_y_pad,
+        f"OUTPUT HEATMAP ({mode} only, σ={sigma_mm:g}mm) · [{vmin:.1f}, {vmax:.1f}]",
+        ha="center", va="bottom", fontsize=header_size, fontweight="bold", color="#111827", fontfamily=JA_FONT
+    )
+
+
+def render_output_heatmap_16(
+    obj_dir: Path,
+    obj: str,
+    pay: Dict[str, Any],
+    mesh_data: Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]],
+    captions: Dict[str, str],
+    mode: str = "points",
+    sigma_mm: float = 8.0,
+) -> List[Path]:
+    """Render 16-direction output heatmap on point cloud or mesh only into <obj_dir>/views_16."""
+    r3 = pay["replay_3d"]
+    ctx = np.asarray(r3.get("ctx_pos_mm") or [], np.float32)
+    pred = np.asarray(r3.get("pred_pos_mm") or [], np.float32)
+    steps = pay.get("steps") or []
+    fix_prob = np.array([s.get("pred_fix_prob", 1.0) for s in steps], dtype=np.float32) if steps else None
+
+    verts, faces, vcols, surf = get_aligned_pair(pay, mesh_data)
+    global_cloud, fov_pts = _extract_foveated_cloud(surf, ctx, radius_mm=60.0, max_fov_pts=512)
+    combined = [p for p in (global_cloud, fov_pts) if len(p) > 0]
+    pts = np.unique(np.vstack(combined), axis=0) if combined else surf
+
+    heat = _compute_output_gaze_heatmap(pts, pred, pred_fix_prob=fix_prob, sigma_mm=sigma_mm, log_scale=True)
+    vmin = float(np.min(heat)) if len(heat) else math.log(1e-6)
+    vmax = float(np.max(heat)) if len(heat) else 0.0
+    if abs(vmax - vmin) < 1e-6:
+        vmax = vmin + 1.0
+
+    bound_pts = verts if (mode == "mesh" and len(verts) > 0) else pts
+    out_sub = obj_dir / "views_16"
+    out_sub.mkdir(parents=True, exist_ok=True)
+    saved: List[Path] = []
+
+    norm = matplotlib.colors.Normalize(vmin=vmin, vmax=vmax, clip=True)
+    sm = matplotlib.cm.ScalarMappable(norm=norm, cmap=plt.get_cmap("hot"))
+    sm.set_array([])
+
+    for idx, (vlabel, elev, azim) in enumerate(VIEWS_16, start=1):
+        fig = plt.figure(figsize=(8.6, 7.6))
+        ax = fig.add_subplot(111, projection="3d")
+        _draw_heatmap_only_geometry(
+            ax, verts, faces, pts, heat, vmin=vmin, vmax=vmax,
+            mode=mode, cmap="hot", alpha=0.92, max_tris=6000
+        )
+        clean3d(ax, bound_pts, elev=elev, azim=azim, margin=0.02)
+        cbar = fig.colorbar(sm, ax=ax, shrink=0.72, pad=0.04)
+        cbar.set_label("log output heat", fontsize=10.5)
+        cbar.ax.tick_params(labelsize=9.5)
+        ax.set_title(
+            f"{obj} · OUTPUT HEATMAP ({mode}) {vlabel}\nσ={sigma_mm:g}mm [{vmin:.1f}, {vmax:.1f}]",
+            fontsize=12.5, fontweight="bold", pad=8
+        )
+        p = save_fig(
+            fig, out_sub, f"out_heatmap_{mode}_view_{idx:02d}", captions,
+            f"Figure ({obj}, Output Heatmap {mode}, {vlabel}): Predicted gaze heat on {mode} only across all 16 directions."
+        )
+        saved.append(p)
+    return saved
+
 # ------------------------------------------------------- per-object assets
 def build_object_assets(obj_dir: Path, pay: Dict[str, Any], bundle_dir: Path,
                         mesh_dir: Optional[Path], captions: Dict[str, str]) -> None:
@@ -1238,6 +1758,37 @@ def build_object_assets(obj_dir: Path, pay: Dict[str, Any], bundle_dir: Path,
             f"Figure ({obj}, Input {mode}): Foveated (<=60 mm) and sampled 3D artifact surface with context gaze and head path."
         )
 
+    # 1b. Input Gaze log_gaze_bias plots (per input scope & 4 angles + grid)
+    in_bias_paths: List[Path] = []
+    in_bias_labels: List[str] = []
+    for scope_key, scope_tag in (
+        ("input_all", "Input Cloud+Fov"),
+        ("foveated", "Input Foveated <=60mm"),
+        ("cloud", "Input Sampled Cloud"),
+    ):
+        for vname, elev, azim in MULTI_VIEWS:
+            f = plt.figure(figsize=(8.8, 7.6))
+            ax = f.add_subplot(111, projection="3d")
+            render_input_gaze_log_bias(
+                ax, pay, mesh_data, scope=scope_key,
+                sigma_mm=8.0, tau_sec=1.0, elev=elev, azim=azim,
+                title_size=13.0, cbar_label_size=10.5, leg_size=9.2
+            )
+            stem = f"01b_input_gaze_bias_{scope_key}_{vname.lower()}"
+            p = save_fig(
+                f, obj_dir, stem, captions,
+                f"Figure ({obj}, Input Gaze Bias {scope_tag}, {vname}): Input surface points colored by log_gaze_bias from context gaze (sigma=8 mm, tau=1.0 s)."
+            )
+            in_bias_paths.append(p)
+            in_bias_labels.append(f"{scope_tag} · {vname}")
+
+    make_object_grid(
+        in_bias_paths,
+        in_bias_labels,
+        obj_dir / "grid_input_gaze_bias.png",
+        cols=4, cw=980, ch=880, title=f"{obj} — Input Gaze log_gaze_bias (σ=8mm, τ=1.0s)"
+    )
+
     # 2. Instruction Prompt
     f = plt.figure(figsize=(8.0, 7.2))
     ax = f.add_subplot(111)
@@ -1256,6 +1807,24 @@ def build_object_assets(obj_dir: Path, pay: Dict[str, Any], bundle_dir: Path,
             f, obj_dir, f"03_output_4views_{mode}", captions,
             f"Figure ({obj}, 4-View Output {mode}): Front, Back, Top, and Side views with gaze path, head movement, and sightlines (FDE@0.5s={fde:.1f} mm, miss={miss:.2f})."
         )
+
+    # 3b. Output gaze heatmap (4-view + all 16 directions in views_16 + grid)
+    f = plt.figure(figsize=(11.0, 10.2))
+    gs = f.add_gridspec(1, 1, left=0.04, right=0.94, top=0.89, bottom=0.06)
+    ax_p = f.add_subplot(gs[0, 0], projection="3d")
+    render_output_heatmap_4views(ax_p, pay, mesh_data, gs[0, 0], sigma_mm=8.0)
+    save_fig(
+        f, obj_dir, "03b_output_heatmap_4views", captions,
+        f"Figure ({obj}, Output Heatmap 4-View): Predicted 30 Hz gaze dwell heatmap across Front, Back, Top, and Side views."
+    )
+
+    out_heat_16 = render_output_heatmap_16(obj_dir, obj, pay, mesh_data, captions, sigma_mm=8.0)
+    make_object_grid(
+        out_heat_16,
+        [v[0] for v in VIEWS_16],
+        obj_dir / "grid_output_heatmap_16.png",
+        cols=4, cw=960, ch=880, title=f"{obj} — 16 Output Gaze Heatmap Views (σ=8mm)"
+    )
 
     # 4. Emitted Utterances
     f = plt.figure(figsize=(8.8, 6.4))
@@ -1292,6 +1861,33 @@ def build_object_assets(obj_dir: Path, pay: Dict[str, Any], bundle_dir: Path,
     save_fig(f, obj_dir, "08_curriculum_stages", captions,
              f"Figure ({obj}, Curriculum): Multi-stage training schedule across Stage A, Stage B, and Stages C1–6.")
 
+    # 8b. Selected points color-coded by fading log_gaze_bias
+    bias_paths: List[Path] = []
+    bias_labels: List[str] = []
+    for sel_key, sel_tag in (("foveated", "Foveated <=60mm"), ("cloud", "Sampled Cloud"), ("both", "Cloud + Foveated")):
+        for vname, elev, azim in MULTI_VIEWS:
+            f = plt.figure(figsize=(8.6, 7.6))
+            ax = f.add_subplot(111, projection="3d")
+            render_selected_log_gaze_bias(
+                ax, pay, mesh_data, selection=sel_key,
+                sigma_mm=8.0, tau_sec=1.0, elev=elev, azim=azim,
+                title_size=13.0, cbar_label_size=10.5, show_ctx=True
+            )
+            stem = f"09_log_gaze_bias_{sel_key}_{vname.lower()}"
+            p = save_fig(
+                f, obj_dir, stem, captions,
+                f"Figure ({obj}, log_gaze_bias {sel_tag}, {vname}): Selected points color-coded by fading dwell bias (sigma=8 mm, tau=1.0 s)."
+            )
+            bias_paths.append(p)
+            bias_labels.append(f"{sel_tag} · {vname}")
+
+    make_object_grid(
+        bias_paths,
+        bias_labels,
+        obj_dir / "grid_log_gaze_bias.png",
+        cols=4, cw=960, ch=880, title=f"{obj} — Selected Points log_gaze_bias (σ=8mm, τ=1.0s)"
+    )
+
     # 9. Individual 16 HD Viewpoints for INPUT and OUTPUT + per-object grids per type
     in_16 = render_input_16_views_individual(obj_dir, obj, pay, mesh_data, captions)
     out_16 = render_16_views_individual(obj_dir, obj, pay, mesh_data, captions)
@@ -1314,6 +1910,28 @@ def build_object_assets(obj_dir: Path, pay: Dict[str, Any], bundle_dir: Path,
             ["Input", "Output (4-View)", "Utterances", "Prompt"],
             obj_dir / f"grid_overview_{mode}.png",
             cols=2, cw=1150, ch=1050, title=f"{obj} — Overview Grid ({mode})"
+        )
+
+    for scope_key in ("all", "foveated", "cloud"):
+        in_bias_16 = render_input_gaze_log_bias_16(
+            obj_dir, obj, pay, mesh_data, captions,
+            scope=scope_key, sigma_mm=8.0, tau_sec=1.0
+        )
+        out_bias_16 = render_output_gaze_log_bias_16(
+            obj_dir, obj, pay, mesh_data, captions,
+            scope=scope_key, sigma_mm=8.0, tau_sec=1.0
+        )
+        make_object_grid(
+            in_bias_16,
+            [v[0] for v in VIEWS_16],
+            obj_dir / f"grid_input_bias_16_{scope_key}.png",
+            cols=4, cw=960, ch=880, title=f"{obj} — 16 Input log_gaze_bias ({scope_key})"
+        )
+        make_object_grid(
+            out_bias_16,
+            [v[0] for v in VIEWS_16],
+            obj_dir / f"grid_output_bias_16_{scope_key}.png",
+            cols=4, cw=960, ch=880, title=f"{obj} — 16 Output log_gaze_bias ({scope_key})"
         )
 
     # 10. Standalone Simple & Full figures for this object

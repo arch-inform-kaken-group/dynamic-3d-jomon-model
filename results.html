@@ -874,10 +874,26 @@
   <div class="cut" id="mainDiagram"></div>
   <p class="legend">
     <span><span class="sw" style="border-color:var(--train)"></span>trainable</span>
-    <span><span class="sw" style="border-color:var(--frozen);border-top-style:dashed"></span>frozen / training-only</span>
+    <span><span class="sw" style="border-color:var(--frozen);border-top-style:dashed"></span>frozen</span>
+    <span><span class="sw" style="border-color:#2f8f5b;border-top-style:dashed"></span>training-only loss / target heads</span>
     <span><span class="sw" style="border-color:#b9b2a6"></span>data or output</span>
     <span>foveated cloud = 12,288 global + 4,096 foveal (16,384 pts) · 576 pooled tokens · 30 Hz onset emission</span>
   </p>
+
+  <div class="tech"><span class="tl">Reading the diagram</span>
+    The top five columns are the <b>inference path</b> (left → right). The green dashed band at the bottom is
+    <b>TRAIN-ONLY</b>: EMA target (f̄_θ), VICReg + JEPA loss, and <code>speech_align_head</code> — trainable or EMA-updated
+    during training but with <b>no inference path and no output edge</b>; green dashed taps drop from the predictor into
+    this band. <code>fovea_head</code> remains a Phase-A foveation regulariser (8-comp GMM, reg&nbsp;0.10), not drawn.
+    The <code>semantic summary</code> edge (L1→G4) is the resampler path — a different branch from the speech-align tap.<br><br>
+    <b>Pills above a module are external inputs, typed by colour.</b>
+    <b style="color:#2f8f5b">Green dashed = train-only label</b> — the answer key, absent at rollout:
+    <code>GT utterance</code> is the sanitised JA sentence the visitor actually spoke, used as the masked-CE target through
+    frozen Qwen (the same sentence separately reaches <code>ctx_x</code> as an e5 vector — two representations, two roles);
+    <code>future kinematics</code> is the padded future window the EMA target encodes.
+    <b>Gray solid = always-on input</b>: <code>artifact mesh</code> is the 16,384-point surface proxy (positions + normals) —
+    the flow head emits a gaze <i>direction</i>, and the raycast turns it into a point <i>on the pot</i>, at train and at
+    rollout alike. In one line: utterance = <b>what to say</b> (train label); mesh = <b>where gaze can land</b> (geometry).</div>
 
   <h2>2. Training stages &amp; curriculum (Phases A → B → C1–C6)</h2>
   <p>Training progresses across <b>Phase A</b> (surface-grounded trajectory &amp; JEPA backbone),
@@ -2116,26 +2132,27 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
   </script>
 
   <!-- ============================================================
-       PAGE 2 script — architecture diagrams & module cut-outs (verbatim)
+       PAGE 2 script — architecture diagrams & module cut-outs
+       (fix: G1→O1 trajectory arrow added; row pitch 170 so pills
+       no longer touch the boxes above; labels re-laned)
        ============================================================ -->
   <script>
   "use strict";
   const CW=240, CH=96;
   const RX=[20, 400, 780, 1160, 1540];
-  const RY=[76, 206, 336, 466, 596];
-  const VB_W=1860, VB_H=760, BUS_Y=722, RIGHT_X=1820;
+  const RY=[76, 246, 416, 586, 756, 960];
+  const VB_W=1860, VB_H=1140, BUS_Y=1100, RIGHT_X=1820;
+  const LOSS="#2f8f5b";
 
   const NODES={
    cloud:{c:0,r:0,k:"data",t:"cloud [B,16384,10]",s:"12288 global FPS + 4096 foveal",s2:"xyz‖normal‖rgb‖is_foveal"},
    bias:{c:0,r:1,k:"data",t:"log_gaze_bias [B,16384]",s:"b = log(sw @ tw + 1e-6)",s2:"σ=8mm, τ=1.0s dwell kernel"},
-   ctx:{c:0,r:2,k:"data",t:"ctx_x [B,L,1053]",s:"27 kin ‖ 1024 e5 ‖ mask ‖ onset",s2:"variable horizon & ctx per batch"},
+   ctx:{c:0,r:2,k:"data",t:"ctx_x [B,L,1053]",s:"27 kin ‖ 1024 e5 ‖ mask ‖ onset",s2:"e5 block = 0 at rollout"},
 
    E1:{c:1,r:0,k:"train",t:"PTv3 ❄ + foveated enc",s:"576 tok (384+192), drop=0.2",s2:"Voronoi pool + gaze self-attn"},
    E2:{c:1,r:2,k:"train",t:"context encoder f_θ",s:"Transformer ×2 + gaze cross-attn",s2:"Z_ctx [B,L,64] (GRU-free)"},
 
    L1:{c:2,r:0,k:"train",t:"JEPA predictor",s:"horizon queries + cross-attn",s2:"Ẑ [B,H,64]"},
-   L2:{c:2,r:2,k:"frozen",t:"EMA target f̄_θ ❄",s:"τ=0.996, reads fut_kin",s2:"Z_tgt [B,H,64]"},
-   L3:{c:2,r:4,k:"frozen",t:"VICReg",s:"25·sim + 25·var(0.5) + 1·cov",s2:"anti-collapse, train-only"},
 
    G3:{c:3,r:0,k:"train",t:"fixation head",s:"BCE on latents",s2:"stare vs jump referee"},
    G4:{c:3,r:1,k:"train",t:"text: resampler + flow",s:"K=16 prefix + onset edge",s2:"24-tok cap · sanitize · trim 。"},
@@ -2143,13 +2160,17 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
    G1:{c:3,r:3,k:"train",t:"traj flow v_φ (6-D dir)",s:"cond [Ẑ‖gs‖eye‖hf] + aux head",s2:"eye_dir, head_fwd, head_pos"},
    G2:{c:3,r:4,k:"train",t:"raycast to mesh",s:"T=64, stride=4, cos_inc>0.2",s2:"miss penalty if d > R_HIT"},
 
-   O1:{c:4,r:0,k:"data",t:"rollout (A→B→C1–C6)",s:"30 Hz rising-edge onset emit",s2:"feedback write-back + noise"},
+   O1:{c:4,r:0,k:"data",t:"rollout (A→B→C1–C6)",s:"30 Hz rising-edge onset emit",s2:"kin-only feedback · no text"},
    O2:{c:4,r:1,k:"data",t:"p_mm + 4-view mesh",s:"norm·R + bbox_center",s2:"front/back/top/side · (x,-z,y)"},
-   O3:{c:4,r:2,k:"data",t:"commentary",s:"rising edge p > onset_thresh",s2:"sanitised JA sentence"},
+   O3:{c:4,r:2,k:"data",t:"commentary",s:"rising edge p > onset_thresh",s2:"terminal JA · no re-entry"},
 
-   p_fut:{pill:1,target:"L2",t:"fut_kin",s:"future kinematics (train)"},
-   p_utt:{pill:1,target:"G4",t:"utterance",s:"GT Japanese utterance"},
-   p_mesh:{pill:1,target:"G2",t:"mesh",s:"16384-pt raycast proxy"},
+   L2:{c:1,r:5,k:"loss",t:"EMA target f̄_θ ❄",s:"τ=0.996, reads fut_kin",s2:"Z_tgt [B,H,64] · no grad"},
+   L3:{c:2,r:5,k:"loss",t:"VICReg + JEPA loss",s:"25·sim + 25·var(0.5) + 1·cov",s2:"anti-collapse · train-only"},
+   SA:{c:3,r:5,k:"loss",t:"speech_align_head",s:"Ẑ → 1024-D · cosine vs e5",s2:"train-only · silent at rollout"},
+
+   p_fut:{pill:1,role:"label",target:"L2",t:"future kinematics",roleText:"train label · EMA input",s:"fut_kin · padded [B,H,C]"},
+   p_utt:{pill:1,role:"label",target:"G4",t:"GT utterance",roleText:"train label · text CE",s:"sanitised JA sentence"},
+   p_mesh:{pill:1,role:"input",target:"G2",t:"artifact mesh",roleText:"geometry · always on",s:"16384-pt raycast proxy"},
   };
 
   const EDGES=[
@@ -2159,32 +2180,35 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
    ["ctx","E2","kin + speech window"],
    ["E1","E2","576 surface tokens"],
    ["E2","L1","temporal context"],
-   ["p_fut","L2","train target"],
+   ["p_fut","L2",""],
    ["L2","L3","target latent stats"],
+   ["L1","L3","predicted latent stats","drop"],
+   ["L1","SA","Ẑ semantic readout","droplane"],
    ["L1","G3","fixation readout"],
    ["L1","G4","semantic summary"],
    ["L1","G1","future latents"],
    ["E1","G1","global shape s","lane_e1_g1"],
    ["G1","G2","eye ray + head pos"],
-   ["p_mesh","G2","raycast proxy"],
+   ["G1","O1","head 6-DoF + onset p","lane_g1_o1"],
+   ["p_mesh","G2",""],
    ["G2","O1","on-surface hits","lane_g2_o1"],
    ["G3","O1","fixation flags"],
-   ["p_utt","G4","GT speech"],
+   ["p_utt","G4",""],
    ["G4","G5","soft prefix tokens"],
-   ["G5","O3","timestamped JA"],
+   ["G5","O3","timestamped JA","endlabel"],
    ["O1","O2","normalized traj"],
-   ["O1","E2","closed-loop feedback","bus"],
+   ["O1","E2","closed-loop feedback (kin only)","bus"],
   ];
 
-  const DASH=new Set(["L2>L3","O1>E2"]);
-  const STROKE={train:"var(--train)",frozen:"var(--frozen)",data:"#b9b2a6"};
+  const DASH=new Set(["O1>E2","L2>L3","L1>L3","L1>SA","p_fut>L2"]);
+  const STROKE={train:"var(--train)",frozen:"var(--frozen)",data:"#b9b2a6",loss:LOSS};
 
   function box(id){
     const n=NODES[id];
     if(n.pill){
       const T=box(n.target);
-      const pw=84, ph=26;
-      const gx=T.x+T.w-pw-8, gy=T.y-ph-22;
+      const pw=150, ph=36;
+      const gx=T.x+T.w-pw-8, gy=T.y-ph-20;
       return{x:gx,y:gy,w:pw,h:ph,cx:gx+pw/2,cy:gy+ph/2};
     }
     return{x:RX[n.c],y:RY[n.r],w:CW,h:CH,cx:RX[n.c]+CW/2,cy:RY[n.r]+CH/2};
@@ -2194,11 +2218,22 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
   function nodeSVG(id){
     const n=NODES[id],b=box(id);
     if(n.pill){
-      return `<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="13" fill="#fff" stroke="#b9b2a6" stroke-width="1.2"/>
-        <text class="lbls" x="${b.cx}" y="${b.cy+3.5}" text-anchor="middle">${esc(n.t)}</text></g>`;
+      const lab=n.role==="label";
+      const stroke=lab?LOSS:"#8a8378";
+      const fill=lab?"#f4faf6":"#fff";
+      const dash=lab?' stroke-dasharray="5 3"':'';
+      const nameFill=lab?LOSS:"#4a453e";
+      const roleFill=lab?"#3f7a5c":"#6d675f";
+      return `<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${fill}"
+        stroke="${stroke}" stroke-width="1.3"${dash}/>
+        <text class="lbls" style="fill:${nameFill};font-size:10px;font-weight:700;stroke:none"
+          x="${b.cx}" y="${b.y+14}" text-anchor="middle">${esc(n.t)}</text>
+        <text class="lbls" style="fill:${roleFill};font-size:8.5px;stroke:none"
+          x="${b.cx}" y="${b.y+27}" text-anchor="middle">${esc(n.roleText)}</text></g>`;
     }
-    const dash=n.k==="frozen"?' stroke-dasharray="6 4"':'';
-    return `<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="7" fill="#fff"
+    const dash=(n.k==="frozen"||n.k==="loss")?' stroke-dasharray="6 4"':'';
+    const fill=n.k==="loss"?"#f4faf6":"#fff";
+    return `<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="7" fill="${fill}"
       stroke="${STROKE[n.k]}" stroke-width="1.6"${dash}/>
       <text class="nt" x="${b.x+12}" y="${b.y+28}">${esc(n.t)}</text>
       <text class="ns" x="${b.x+12}" y="${b.y+50}">${esc(n.s)}</text>
@@ -2209,40 +2244,66 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     const [s,t,lbl,kind]=e, A=box(s), B=box(t);
     let d,lx,ly,anch="middle";
     if(kind==="bus"){
-      d=`M ${A.x+A.w} ${A.cy} H ${RIGHT_X} V ${BUS_Y} H ${B.cx} V ${B.y+B.h}`;
-      lx=(RIGHT_X+B.cx)/2; ly=BUS_Y-6;
+      d=`M ${A.x+A.w} ${A.cy} H ${RIGHT_X} V ${BUS_Y} H ${B.x-24} V ${B.cy+20} H ${B.x}`;
+      lx=(RIGHT_X+B.x-24)/2; ly=BUS_Y-6;
     } else if(kind==="lane_e1_g1"){
       const mx=RX[1]+CW+42, my=RY[2]+CH+17;
       d=`M ${A.x+A.w} ${A.cy+18} H ${mx} V ${my} H ${B.x-42} V ${B.cy+18} H ${B.x}`;
-      lx=(mx+B.x-42)/2; ly=my-5;
+      lx=760; ly=my-5;
+    } else if(kind==="lane_g1_o1"){
+      const mx=RX[3]+CW+28;
+      d=`M ${A.x+A.w} ${A.cy} H ${mx} V ${B.cy+40} H ${B.x}`;
+      lx=1492; ly=158;
     } else if(kind==="lane_g2_o1"){
       const mx=RX[3]+CW+56;
       d=`M ${A.x+A.w} ${A.cy} H ${mx} V ${B.cy+20} H ${B.x}`;
-      lx=mx; ly=(A.cy+B.cy)/2;
+      lx=mx; ly=700;
+    } else if(kind==="drop"){
+      d=`M ${A.cx} ${A.y+A.h} V ${B.y}`;
+      lx=A.cx-8; ly=(A.y+A.h+B.y)/2+4; anch="end";
+    } else if(kind==="droplane"){
+      const sx0=A.x+A.w-40, hy=B.y-24;
+      d=`M ${sx0} ${A.y+A.h} V ${hy} H ${B.cx} V ${B.y}`;
+      lx=(sx0+B.cx)/2; ly=hy-6;
+    } else if(kind==="endlabel"){
+      const sx=A.x+A.w, sy=A.cy, tx=B.x, ty=B.cy, dx=(tx-sx)*0.45;
+      d=`M ${sx} ${sy} C ${sx+dx} ${sy}, ${tx-dx} ${ty}, ${tx} ${ty}`;
+      lx=tx-8; ly=(sy+ty)/2-6; anch="end";
     } else if(NODES[s].pill){
       d=`M ${A.cx} ${A.y+A.h} V ${B.y}`;
       lx=A.cx-8; ly=(A.y+A.h+B.y)/2+3; anch="end";
     } else if(NODES[s].c===NODES[t].c){
-      d=`M ${A.cx} ${A.y+A.h} V ${B.y}`;
-      lx=A.cx+8; ly=(A.y+A.h+B.y)/2+4; anch="start";
+      const colX=NODES[t].pill?B.x+40:A.cx;
+      d=`M ${colX} ${A.y+A.h} V ${B.y}`;
+      lx=colX-8; ly=(A.y+A.h+B.y)/2+4; anch="end";
     } else {
       const sx=A.x+A.w, sy=A.cy, tx=B.x, ty=B.cy, dx=(tx-sx)*0.45;
       d=`M ${sx} ${sy} C ${sx+dx} ${sy}, ${tx-dx} ${ty}, ${tx} ${ty}`;
       lx=(sx+tx)/2; ly=(sy+ty)/2-6;
     }
-    const path=`<path d="${d}" fill="none" stroke="#8a8378" stroke-width="1.5"
-      ${DASH.has(s+">"+t)?'stroke-dasharray="6 4"':''} marker-end="url(#arw)"/>`;
-    const text=`<text class="lbl" x="${lx}" y="${ly}" text-anchor="${anch}">${esc(lbl)}</text>`;
+    const isLab=!!(NODES[s].pill&&NODES[s].role==="label");
+    const lossEnd=(NODES[s].k==="loss"||NODES[t].k==="loss");
+    const green=lossEnd||isLab;
+    const stroke=green?LOSS:"#8a8378";
+    const marker=green?"url(#arwG)":"url(#arw)";
+    const dashed=DASH.has(s+">"+t)||isLab;
+    const path=`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.5"
+      ${dashed?'stroke-dasharray="6 4"':''} marker-end="${marker}"/>`;
+    const text=(NODES[s].pill||!lbl)?"":`<text class="lbl" x="${lx}" y="${ly}" text-anchor="${anch}">${esc(lbl)}</text>`;
     return {path, text};
   }
 
   function mainSVG(){
     let g=`<svg viewBox="0 0 ${VB_W} ${VB_H}" width="100%" role="img" aria-label="model pipeline">
     <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-    <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker></defs>`;
+    <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker>
+    <marker id="arwG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="${LOSS}"/></marker></defs>`;
     ["INPUTS","ENCODERS","LATENT LEARNING","GENERATION","OUTPUTS"].forEach((h,i)=>{
       g+=`<text class="colh" x="${RX[i]}" y="28">${h}</text>`;
     });
+    g+=`<text class="colh" x="20" y="896">TRAIN-ONLY</text>`;
+    g+=`<text class="colh" x="780" y="896">LOSS / TARGET HEADS · NO INFERENCE PATH</text>`;
     const rendered=EDGES.map(edgeSVG);
     for(const r of rendered) g+=r.path;
     for(const id of Object.keys(NODES)) g+=nodeSVG(id);
@@ -2253,26 +2314,29 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
   const CUTS={
    E1:{in:["cloud","bias"],out:["E2","G1"]},
    E2:{in:["ctx","bias","E1","O1"],out:["L1"]},
-   L1:{in:["E2"],out:["G1","G3","G4","L3"]},
+   L1:{in:["E2"],out:["G1","G3","G4","L3","SA"]},
+   SA:{in:["L1"],out:[]},
    L2:{in:["p_fut"],out:["L3"]},
    L3:{in:["L1","L2"],out:[]},
-   G1:{in:["L1","E1"],out:["G2"]},
+   G1:{in:["L1","E1"],out:["G2","O1"]},
    G2:{in:["G1","p_mesh"],out:["O1"]},
    G3:{in:["L1"],out:["O1"]},
    G4:{in:["L1","p_utt"],out:["G5"]},
    G5:{in:["G4"],out:["O3"]},
-   O1:{in:["G2","G3"],out:["O2","E2"]},
+   O1:{in:["G2","G3","G1"],out:["O2","E2"]},
    O2:{in:["O1","p_mesh"],out:[]},
   };
   const LBL={"cloud>E1":"12288+4096 pts","bias>E1":"dwell weighting",
    "bias>E2":"gaze-biased cross-attn","ctx>E2":"kin + speech window",
    "E1>E2":"576 surface tokens","E2>L1":"temporal context",
-   "p_fut>L2":"future kinematics (train)","L1>L3":"predicted latent stats",
-   "L2>L3":"target latent stats","L1>G3":"fixation readout","L1>G4":"semantic summary",
+   "p_fut>L2":"future kin · train label","L1>L3":"predicted latent stats",
+   "L2>L3":"target latent stats","L1>SA":"Ẑ semantic readout (cosine vs e5)",
+   "L1>G3":"fixation readout","L1>G4":"semantic summary",
    "L1>G1":"predicted future latents","E1>G1":"global shape s","G1>G2":"eye ray + head pos",
-   "p_mesh>G2":"16384-pt proxy","G2>O1":"on-surface hits","G3>O1":"fixation flags",
-   "p_utt>G4":"GT Japanese utterance","G4>G5":"soft prefix tokens","G5>O3":"timestamped JA",
-   "O1>O2":"normalized trajectory","O1>E2":"closed-loop feedback","O2>":"4-view mesh + mm"};
+   "G1>O1":"head 6-DoF + onset p",
+   "p_mesh>G2":"geometry · always on","G2>O1":"on-surface hits","G3>O1":"fixation flags",
+   "p_utt>G4":"GT utterance · label","G4>G5":"soft prefix tokens","G5>O3":"timestamped JA",
+   "O1>O2":"normalized trajectory","O1>E2":"closed-loop feedback (kin only)","O2>":"4-view mesh + mm"};
 
   function cutSVG(mid){
     const c=CUTS[mid], ins=c.in, outs=c.out;
@@ -2284,18 +2348,22 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
 
     ins.forEach((id,i)=>{
       const y=yFor(i,ins.length), n=NODES[id];
-      boxes+=`<rect x="12" y="${y-BH/2}" width="276" height="${BH}" rx="6" fill="#fff" stroke="#b9b2a6" stroke-width="1.4"/>
+      const lab=!!(n.pill&&n.role==="label");
+      const bst=lab?LOSS:"#b9b2a6", bfill=lab?"#f4faf6":"#fff";
+      const bdash=lab?' stroke-dasharray="5 3"':'';
+      boxes+=`<rect x="12" y="${y-BH/2}" width="276" height="${BH}" rx="6" fill="${bfill}" stroke="${bst}" stroke-width="1.4"${bdash}/>
         <text class="nt" x="26" y="${y-6}" font-size="13.5">${esc(n.t)}</text>
-        <text class="ns" x="26" y="${y+16}">${esc(n.s||"")}</text>`;
-      paths+=`<path d="M 288 ${y} C 350 ${y}, 370 ${cy}, 436 ${cy}" fill="none" stroke="#8a8378" stroke-width="1.5" marker-end="url(#arw2)"/>`;
+        <text class="ns" x="26" y="${y+16}">${esc(n.pill?n.roleText:(n.s||""))}</text>`;
+      paths+=`<path d="M 288 ${y} C 350 ${y}, 370 ${cy}, 436 ${cy}" fill="none" stroke="${lab?LOSS:"#8a8378"}" stroke-width="1.5"${lab?' stroke-dasharray="6 4"':''} marker-end="url(#${lab?"arw2G":"arw2"})"/>`;
       labels+=`<text class="lbl" x="362" y="${(y+cy)/2-7}" text-anchor="middle">${esc(LBL[id+">"+mid]||"")}</text>`;
     });
 
     outs.forEach((id,i)=>{
       const y=yFor(i,outs.length), n=NODES[id];
-      paths+=`<path d="M 684 ${cy} C 750 ${cy}, 770 ${y}, 832 ${y}" fill="none" stroke="#8a8378" stroke-width="1.5" marker-end="url(#arw2)"/>`;
+      const lab=n.k==="loss";
+      paths+=`<path d="M 684 ${cy} C 750 ${cy}, 770 ${y}, 832 ${y}" fill="none" stroke="${lab?LOSS:"#8a8378"}" stroke-width="1.5"${lab?' stroke-dasharray="6 4"':''} marker-end="url(#${lab?"arw2G":"arw2"})"/>`;
       labels+=`<text class="lbl" x="758" y="${(y+cy)/2-7}" text-anchor="middle">${esc(LBL[mid+">"+id]||"")}</text>`;
-      boxes+=`<rect x="832" y="${y-BH/2}" width="276" height="${BH}" rx="6" fill="#fff" stroke="#b9b2a6" stroke-width="1.4"/>
+      boxes+=`<rect x="832" y="${y-BH/2}" width="276" height="${BH}" rx="6" fill="${lab?"#f4faf6":"#fff"}" stroke="${lab?LOSS:"#b9b2a6"}" stroke-width="1.4"${lab?' stroke-dasharray="5 3"':''}/>
         <text class="nt" x="846" y="${y-6}" font-size="13.5">${esc(n.t)}</text>
         <text class="ns" x="846" y="${y+16}">${esc(n.s||"")}</text>`;
     });
@@ -2308,7 +2376,9 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
 
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="cut-out ${mid}">
       <defs><marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker></defs>
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a8378"/></marker>
+      <marker id="arw2G" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="${LOSS}"/></marker></defs>
       ${paths}${boxes}${labels}</svg>`;
   }
 
@@ -2319,7 +2389,8 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     params:"12,288 global + 4,096 foveal · 384 + 192 = 576 tokens · token_dropout=0.2 · bias clamp [-12, 6]",
     shapes:[["cloud_feats","[B,16384,10]"],["pooled tokens","[B,576,d_model]"],["token_bias","[B,576]"]],
     bullets:["Voronoi pooling guarantees every anchor has at least one point and keeps attention tractable.",
-     "Token dropout zeroes dropped token content with inverse scaling and floors their attention bias during training."],
+     "Token dropout zeroes dropped token content with inverse scaling and floors their attention bias during training.",
+     "Additive log-bias = multiplicative dwell reweighting: softmax(qk+b) ∝ exp(qk)·dwell mass; clamp [-12,6] keeps it a prior, not a mask (max boost e⁶ ≈ 403×)."],
     an:"Sharp fovea where you look, coarse periphery elsewhere, plus a fading dwell memory.",
     code:"models/encoders.py · FoveatedSurfaceEncoder / voronoi_pool"},
    {id:"E2",n:"Context encoder f_θ (GRU-free)",tag:"trainable",cls:"train",
@@ -2328,7 +2399,7 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     params:"2 Transformer layers · GazeBiasCrossAttentionBlock · GRU-free",
     shapes:[["ctx_x","[B,L,1053]"],["Z_ctx","[B,L,d_model]"]],
     bullets:["Avoids recurrent fixed-point collapse over long rollouts.",
-     "Receives updated context windows via closed-loop feedback between chunks."],
+     "Receives updated context windows via closed-loop feedback between chunks — kinematics only; the e5/mask/progress block stays zero at rollout."],
     an:"Reading the last window of gaze and head motion against the object's surface tokens.",
     code:"models/trajectory_jepa.py · _StepContextEncoder"},
    {id:"L1",n:"JEPA latent predictor",tag:"trainable",cls:"train",
@@ -2337,16 +2408,28 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     params:"horizon_len=15 · d_model=64 (default) · shared across heads",
     shapes:[["horizon_queries","[1,15,d_model]"],["pred_latents","[B,15,d_model]"]],
     bullets:["Single shared latent representation feeds trajectory flow, fixation/onset heads, and text resampler.",
-     "Paired with target_encoder outputs for JEPA + VICReg supervision."],
+     "Paired with target_encoder outputs for JEPA + VICReg supervision (green band).",
+     "Also feeds speech_align_head (train-only cosine readout) — a sibling branch of the resampler path, not the same edge."],
     an:"Anticipating the next half-second of looking in latent space.",
     code:"models/trajectory_jepa.py · _predict_latents"},
+   {id:"SA",n:"Speech alignment head (e5 cosine)",tag:"train-only · w 0.2",cls:"frozen",
+    one:"Projects predicted latents into e5's 1024-D space and maximises cosine similarity with the active GT utterance embedding, importing semantic geometry into the JEPA latents without training any LM.",
+    tech:"speech_align_head maps Ẑ [B,H,64] → [B,H,1024]; loss = 1 − cos(proj, e5_active) on frames with speaking_mask=1; weight speech_w 0.2 across Phase C. Targets are disk-cached GT vectors (whisper+VAD → e5-large, L2-norm) arriving via ctx_x[27:1051]. e5 is contrastively trained, so cosine is meaningful in its space; the loss transfers that semantic clustering into Ẑ for free.",
+    params:"speech_w 0.2 · active frames only · target = ctx_x[27:1051] · zero / unused at rollout",
+    shapes:[["Ẑ","[B,H,64]"],["projection","[B,H,1024]"],["e5 target (active)","[B,H,1024]"],["speech loss","scalar · w 0.2"]],
+    bullets:["Trainable in Phase A/C but training-only: no inference path and no output node — green dashed in the pipeline's TRAIN-ONLY band.",
+     "Shapes the shared latents that feed the resampler → 151-token Qwen prefix, so the prefix is semantically informative, not just motor kinematics.",
+     "At rollout the semantics arrive via the latent path instead: e5 slots are zero, but Ẑ has learned to anticipate speech content from looking behaviour."],
+    an:"A teacher that grades the latents against what the visitor actually said — then leaves the room at exam time.",
+    code:"models/trajectory_jepa.py · speech_align_head"},
    {id:"L2",n:"EMA target encoder f̄_θ",tag:"frozen · EMA",cls:"frozen",
     one:"Momentum-updated copy of the context encoder evaluating future kinematics without gradient flow.",
     tech:"Updated after each optimizer step via EMA (decay=0.996) with buffers copied; locked in eval mode.",
     params:"ema_decay=0.996 · eval-locked · no gradients",
     shapes:[["fut_kin (padded)","[B,H,ctx_input_dim]"],["target_latents","[B,H,d_model]"]],
     bullets:["Provides a slowly moving target representation to prevent representation collapse.",
-     "Never receives optimizer updates directly."],
+     "Never receives optimizer updates directly; lives in the green TRAIN-ONLY band.",
+     "Its fut_kin pill is a train label, not a runtime input — green dashed in the figure."],
     an:"A steadier reference copy of the context encoder.",
     code:"models/trajectory_jepa.py · update_ema_target"},
    {id:"L3",n:"VICReg + JEPA latent loss",tag:"training-only",cls:"frozen",
@@ -2364,34 +2447,40 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     params:"STATE_DIM=6 · k_sample_train=4 · k_sample_eval=16 · head_drag=0.85",
     shapes:[["cond","[B,H,d_model*2+6]"],["flow delta","[B,H,6]"],["head_pos_norm","[B,H,3]"]],
     bullets:["Uses constant-in-time ctx_jitter offsets so finite differences do not amplify noise 30x/900x.",
-     "Supports origin_teacher_prob annealing during Phase A."],
+     "Supports origin_teacher_prob annealing during Phase A.",
+     "Outputs directions, not surface points — the mesh raycast (G2) converts them into on-surface gaze. The integrated head 6-DoF + onset probabilities go straight to the rollout (new G1→O1 arrow)."],
     an:"Samples smooth directional gaze updates and damped head motion.",
     code:"models/trajectory_jepa.py · FlowMatchingHead / AuxKinematicHead"},
    {id:"G2",n:"Transversality-gated mesh raycast",tag:"trainable",cls:"train",
     one:"Marches rays from predicted eye origins along unit eye directions against the 16,384-point raycast proxy using proximity and incidence-angle gating.",
     tech:"raycast_to_mesh samples t in [t_near, t_far], checks point distance < r_hit (0.06) and |normal · dir| > min_cos_inc (0.20), computes soft first-hit position, and falls back to nearest point with miss probability and ray_min_dist.",
     params:"n_samples=64 · stride=4 · r_hit=0.06 · min_cos_inc=0.20",
-    shapes:[["origins / dirs","[B*H,3]"],["gaze_hit_norm","[B,H,3]"],["miss_prob","[B,H,1]"]],
+    shapes:[["origins / dirs","[B*H,3]"],["gaze_hit_norm","[B,H,3]"],["miss_prob","[B,H,1]"],["mesh proxy","[B,16384,3] + normals"]],
     bullets:["Differentiable soft first-hit weighting preserves gradients through raycast hits.",
-     "Penalizes misses when ray_min_dist exceeds r_hit."],
+     "Penalizes misses when ray_min_dist exceeds r_hit.",
+     "The mesh pill is geometry, not a label: gray solid, present at train AND rollout. The same surface grounded the GT in preprocessing (residual ≤ 5.0 mm), so prediction and GT share one geometry."],
     an:"Grounds gaze trajectories onto the artifact surface while penalizing off-mesh rays.",
     code:"models/encoders.py · raycast_to_mesh"},
    {id:"G4",n:"Text resampler, flow & onset trigger",tag:"trainable",cls:"train",
     one:"Resamples latents + surface_desc into K=16 prefix tokens and emits Japanese commentary on the rising edge of p > onset_threshold at 30 Hz.",
     tech:"PerceiverResampler maps latents to lm_hidden; optional text_flow models K=16 unit-RMS token embeddings; v2.3 rollout checks rising edges of onset_probs > onset_threshold frame-by-frame without min-gap or refractory timers.",
     params:"num_latents=16 · max_pre_sec=5.0 · onset_threshold=0.50 (default)",
-    shapes:[["prefix","[B,16,lm_hidden]"],["text_flow x_t","[B,16,lm_hidden]"]],
+    shapes:[["prefix","[B,16,lm_hidden]"],["text_flow x_t","[B,16,lm_hidden]"],["GT utterance (train)","sanitised JA tokens"]],
     bullets:["Uses causal frame ring buffer up to max_pre_sec + surface_desc.",
-     "Supports resampler or flow text source and onset or interval triggers."],
+     "Supports resampler or flow text source and onset or interval triggers.",
+     "No min-gap / refractory timers: a fired utterance neither suppresses nor conditions the next onset.",
+     "The utterance pill is the answer key, not an input: masked CE target through frozen Qwen, present only during training (green dashed). The same sentence separately reaches ctx_x as an e5 vector — two representations, two roles."],
     an:"Triggers single-sentence Japanese observations right as an utterance onset rises.",
     code:"models/trajectory_jepa_text.py · rollout_autoregressive"},
    {id:"G5",n:"Frozen Qwen2.5-1.5B decoder",tag:"frozen ❄",cls:"frozen",
     one:"Generates Japanese commentary from RMS-calibrated prefix embeddings and chat prompt with no LoRA weights and post-processing sanitization.",
-    tech:"Qwen2.5-1.5B-Instruct loaded frozen in bf16; prefixes are RMS-scaled to match embedding RMS; outputs pass Japanese check, greedy retry fallback if needed, and sanitize_completion.",
+    tech:"Qwen2.5-1.5B-Instruct loaded frozen in bf16; prefixes are RMS-scaled to match embedding RMS; outputs pass Japanese check, greedy retry fallback if needed, and sanitize_completion. Conditioning prompt: 'あなたは博物館で土器や土偶を眺めている見学者です。今目の前の実物を見て気付いたことを、日本語の話し言葉で一文だけ言ってください。色・模様・形・質感・傷・厚みなど、目に見える特徴を必ず一つ入れてください。質問や疑問形、前置き、言い訳、括弧、改行、見出し、記号、コード、日付、外国語は禁止。『土器・土偶』『観察』という語をそのまま使うことも禁止です。文は句点で終えてください。'",
     params:"max_new_tokens=24 · stop_at_period=True · no LoRA",
     shapes:[["inputs_embeds","[B,16+L,lm_hidden]"],["completion","Japanese sentence"]],
     bullets:["Keeps LM parameters frozen to prevent memorization of training utterances.",
-     "Trims and sanitizes completions cleanly."],
+     "Trims and sanitizes completions cleanly.",
+     "The frozen JA instruction enters as ordinary text tokens via the chat template — e5 never embeds it. Only the RMS-calibrated soft prefix enters Qwen's embedding space.",
+     "No chat history: previous emissions are not appended to the prompt."],
     an:"Decodes visual/kinematic prefixes into concise Japanese commentary.",
     code:"models/text_heads.py · PretrainedSLMTextHead"},
    {id:"O1",n:"Multi-stage rollout & replay export",tag:"inference / export",cls:"train",
@@ -2400,7 +2489,10 @@ backbone: ${B_.backbone || "frozen"}</pre></div>
     params:"dt=1/30 s · feedback=True/False · upright transform (x, -z, y)",
     shapes:[["pred_pos_mm","[N,3]"],["snapshots_5s","list[dict]"]],
     bullets:["Applies inverse normalization (norm * R + bbox_center) for millimeter evaluation.",
-     "Exports full_mesh and 3D trajectories for multi-view rendering."],
+     "Exports full_mesh and 3D trajectories for multi-view rendering.",
+     "Consumes three streams: on-surface gaze hits (G2), integrated head 6-DoF + onset probabilities (G1), and fixation flags (G3).",
+     "Closed-loop write-back carries only predicted kinematics; generated JA is terminal — never re-embedded, never appended to the prompt, never fed to the onset gate.",
+     "Eval leak check: assert ctx_x[..., 27:1053].abs().sum() == 0 on unconditioned batches."],
     an:"Produces reproducible 3D replay bundles and evaluation reports.",
     code:"scripts/export_replay_bundle_2.py · _payload / run_export"},
   ];

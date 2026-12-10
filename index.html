@@ -152,6 +152,11 @@
       overflow: hidden;
       cursor: grab;
       background: #161920;
+      position: relative;
+    }
+    .canvas-mount canvas {
+      display: block;
+      touch-action: none;
     }
     .media-card {
       background: #161920;
@@ -251,42 +256,39 @@
       .view-card { height: 340px; }
       .tx-panel { height: 320px; }
     }
-    @media (max-width: 900px){
-    /* one column: POV → Controllable → waveform → utterances → filters */
-    .page{display:flex;flex-direction:column;gap:10px}
-    .page .main-grid,
-    .page .left-col,
-    .page .views-pair{display:contents}
+    @media (max-width: 900px) {
+      .page { display: flex; flex-direction: column; gap: 10px; }
+      .page .main-grid,
+      .page .left-col,
+      .page .views-pair { display: contents; }
 
-    .page .header{order:0}
-    .page .views-pair > .view-card:nth-child(1){order:1}   /* POV View */
-    .page .views-pair > .view-card:nth-child(2){order:2}   /* Controllable View */
-    .page .media-card{order:3}                             /* voice waveform + timeline */
-    .page .tx-panel{order:4}                               /* utterances */
-    .page .controls-bar{order:5}                           /* filter dropdowns last */
+      .page .header { order: 0; }
+      .page .views-pair > .view-card:nth-child(1) { order: 1; }
+      .page .views-pair > .view-card:nth-child(2) { order: 2; }
+      .page .media-card { order: 3; }
+      .page .tx-panel { order: 4; }
+      .page .controls-bar { order: 5; }
 
-    .page .view-card,
-    .page .media-card,
-    .page .tx-panel,
-    .page .controls-bar{min-width:0;width:auto}
+      .page .view-card,
+      .page .media-card,
+      .page .tx-panel,
+      .page .controls-bar { min-width: 0; width: auto; }
 
-    /* floor only — never overrides an existing definite height */
-    .page .canvas-mount{min-height:300px}
+      .page .canvas-mount { min-height: 300px; }
 
-    .page .controls-bar{grid-template-columns:1fr 1fr}
-    .page .view-toolbar{flex-wrap:wrap}
-    .page .hud-row{flex-wrap:wrap}
-    .page .gain-box{flex:1 1 auto}
+      .page .controls-bar { grid-template-columns: 1fr 1fr; }
+      .page .view-toolbar { flex-wrap: wrap; }
+      .page .hud-row { flex-wrap: wrap; }
+      .page .gain-box { flex: 1 1 auto; }
 
-    .page .tx-panel{position:static;top:auto;max-height:none}
-    .page #tx_list{max-height:44vh}
-  }
-
-  @media (max-width: 560px){
-    .page .controls-bar{grid-template-columns:1fr}
-    .page .canvas-mount{min-height:260px}
-    .page #tx_list{max-height:40vh}
-  }
+      .page .tx-panel { position: static; top: auto; max-height: none; }
+      .page #tx_list { max-height: 44vh; }
+    }
+    @media (max-width: 560px) {
+      .page .controls-bar { grid-template-columns: 1fr; }
+      .page .canvas-mount { min-height: 260px; }
+      .page #tx_list { max-height: 40vh; }
+    }
   </style>
 </head>
 <body>
@@ -306,7 +308,7 @@
         <select id="sel_session"></select>
       </div>
       <div class="ctrl-group">
-        <label for="rng_pts"><span>3. Window Points (1–5)</span><span id="lbl_pts">5 pts</span></label>
+        <label for="rng_pts"><span>3. Window Points (1–5)</span><span id="lbl_pts">3 pts</span></label>
         <input id="rng_pts" type="range" min="1" max="5" step="1" value="3" />
       </div>
       <div class="ctrl-group">
@@ -415,7 +417,10 @@
           if (obj.geometry) obj.geometry.dispose();
           if (obj.material) {
             if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-            else obj.material.dispose();
+            else {
+              if (obj.material.map) obj.material.map.dispose();
+              obj.material.dispose();
+            }
           }
         }
       }
@@ -464,6 +469,10 @@
         let camRadius = R * 2.55;
         let camTheta = -0.82;
         let camPhi = 1.05;
+        let targetRadius = camRadius;
+        let targetTheta = camTheta;
+        let targetPhi = camPhi;
+        let trailPosAttr = null;
 
         let trailGeom = new THREE.BufferGeometry();
         let trailLine = new THREE.Line(trailGeom, new THREE.LineBasicMaterial({ color: 0xe63946, linewidth: 3 }));
@@ -487,9 +496,13 @@
 
         function syncSphericalFromCamera() {
           const len = Math.max(camera.position.length(), 1e-4);
-          camRadius = len;
-          camPhi = THREE.MathUtils.clamp(Math.acos(THREE.MathUtils.clamp(camera.position.z / len, -1, 1)), 0.05, Math.PI - 0.05);
-          camTheta = Math.atan2(camera.position.y, camera.position.x);
+          camRadius = targetRadius = len;
+          camPhi = targetPhi = THREE.MathUtils.clamp(
+            Math.acos(THREE.MathUtils.clamp(camera.position.z / len, -1, 1)),
+            0.05,
+            Math.PI - 0.05
+          );
+          camTheta = targetTheta = Math.atan2(camera.position.y, camera.position.x);
         }
 
         function applyPovForFrame(idx) {
@@ -561,7 +574,12 @@
           }
 
           trailGeom = new THREE.BufferGeometry();
+          const maxTrailPts = Math.max(pts.length, 5);
+          trailPosAttr = new THREE.BufferAttribute(new Float32Array(maxTrailPts * 3), 3);
+          trailGeom.setAttribute("position", trailPosAttr);
+          trailGeom.setDrawRange(0, 0);
           trailLine = new THREE.Line(trailGeom, new THREE.LineBasicMaterial({ color: 0xe63946, linewidth: 3 }));
+          trailLine.frustumCulled = false;
           scene.add(trailLine);
 
           activeSphere = new THREE.Mesh(
@@ -573,9 +591,12 @@
           rayGeom = new THREE.BufferGeometry();
           rayLine = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0x00f5d4 }));
           rayLine.visible = showEyeRay;
+          rayLine.frustumCulled = false;
           scene.add(rayLine);
 
-          camRadius = R * 2.55;
+          camRadius = targetRadius = R * 2.55;
+          camTheta = targetTheta = -0.82;
+          camPhi = targetPhi = 1.05;
           if (povLocked) applyPovForFrame(0);
           else setCameraFromSpherical();
         }
@@ -598,14 +619,13 @@
           renderer.domElement.style.cursor = "grab";
         });
         window.addEventListener("pointermove", (ev) => {
-          if (!dragging || povLocked) return;
+          if (!dragging || (isPovInitial && povLocked)) return;
           const dx = ev.clientX - prevX;
           const dy = ev.clientY - prevY;
           prevX = ev.clientX;
           prevY = ev.clientY;
-          camTheta -= dx * 0.008;
-          camPhi = THREE.MathUtils.clamp(camPhi - dy * 0.008, 0.05, Math.PI - 0.05);
-          setCameraFromSpherical();
+          targetTheta -= dx * 0.008;
+          targetPhi = THREE.MathUtils.clamp(targetPhi - dy * 0.008, 0.05, Math.PI - 0.05);
         });
         renderer.domElement.addEventListener("wheel", (ev) => {
           ev.preventDefault();
@@ -614,17 +634,22 @@
             if (isPovInitial && chkPov) chkPov.checked = false;
             syncSphericalFromCamera();
           }
-          camRadius = THREE.MathUtils.clamp(camRadius * (1 + ev.deltaY * 0.001), R * 0.45, R * 7.5);
-          setCameraFromSpherical();
+          targetRadius = THREE.MathUtils.clamp(targetRadius * (1 + ev.deltaY * 0.001), R * 0.45, R * 7.5);
         }, { passive: false });
 
         function updateFrame(idx, spanPts) {
-          if (!pts.length) return;
+          if (!pts.length || !trailPosAttr) return;
           const s = Math.max(0, idx - spanPts + 1);
-          const tPts = pts.slice(s, idx + 1);
-          const tFlat = [];
-          for (const pt of tPts) tFlat.push(pt[0], pt[1], pt[2]);
-          trailGeom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(tFlat), 3));
+          const count = idx - s + 1;
+          const arr = trailPosAttr.array;
+          for (let k = 0; k < count; k++) {
+            const pt = pts[s + k];
+            arr[k * 3] = pt[0];
+            arr[k * 3 + 1] = pt[1];
+            arr[k * 3 + 2] = pt[2];
+          }
+          trailPosAttr.needsUpdate = true;
+          trailGeom.setDrawRange(0, count);
           trailGeom.computeBoundingSphere();
 
           const curP = pts[idx] || [0, 0, 0];
@@ -653,13 +678,20 @@
           updateFrame,
           render: () => {
             syncViewportSize();
+            if (!(isPovInitial && povLocked)) {
+              const alpha = 0.16;
+              camTheta += (targetTheta - camTheta) * alpha;
+              camPhi += (targetPhi - camPhi) * alpha;
+              camRadius += (targetRadius - camRadius) * alpha;
+              setCameraFromSpherical();
+            }
             renderer.render(scene, camera);
           },
           resetAngle: () => {
             povLocked = false;
-            camRadius = R * 2.55;
-            camTheta = -0.82;
-            camPhi = 1.05;
+            camRadius = targetRadius = R * 2.55;
+            camTheta = targetTheta = -0.82;
+            camPhi = targetPhi = 1.05;
             setCameraFromSpherical();
           },
           setPovLocked: (v, idx) => {
@@ -775,7 +807,6 @@
           if (!row) return;
           if (i === activeIdx) {
             row.classList.add("active");
-            row.scrollIntoView({ block: "nearest", behavior: "smooth" });
           } else {
             row.classList.remove("active");
           }
@@ -980,6 +1011,8 @@
         await loadSelectedSession();
 
         function animate(now) {
+          const dt = Math.min((now - lastWall) / 1000.0, 0.05);
+          lastWall = now;
           if (currentSession && currentSession.ts && currentSession.ts.length > 1 && isPlaying) {
             const ts = currentSession.ts;
             const speedMult = getSpeedMult();
@@ -987,9 +1020,8 @@
               audio.playbackRate = speedMult;
               simTime = audio.currentTime;
             } else {
-              simTime += ((now - lastWall) / 1000.0) * speedMult;
+              simTime += dt * speedMult;
             }
-            lastWall = now;
 
             let nextIdx = curIdx;
             while (nextIdx < ts.length - 1 && ts[nextIdx + 1] <= simTime) nextIdx++;
@@ -1006,8 +1038,6 @@
                 setTimeout(() => { syncingAudio = false; }, 50);
               }
             }
-          } else {
-            lastWall = now;
           }
           if (povView) povView.render();
           if (ctrlView) ctrlView.render();
@@ -1021,3 +1051,4 @@
   </script>
 </body>
 </html>
+```[cite: 18, 19]
