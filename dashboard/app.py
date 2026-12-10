@@ -1370,6 +1370,7 @@ from dashboard.replay_view import (
     render_full_replay_dashboard,
     render_realtime_synced_player,
 )
+from dashboard.model_output_view import render_model_output_page
 from dashboard.transcript_panel import _normalize_transcript_payload, render_transcript_panel
 from dashboard.visitor_view import render_visitors_view
 from processing.geometry_align import resolve_mesh_path
@@ -2249,7 +2250,7 @@ def main() -> None:
             "Dataset EDA & Folder Audit",
             "Processing & Math Reference",
             "Smoke Test & Combinations Inspector",
-            "Full Replay & Eval",
+            "Model Output & Runs",
         ])
 
         with tab_visitors:
@@ -2671,7 +2672,7 @@ def main() -> None:
             render_smoke_test_tab(ROOT_DIR / "smoke_artifacts")
 
         with replay_tab:
-            render_full_replay_dashboard(Path("replay_bundles"))
+            render_model_output_page(Path("replay_bundles"))
 
 
 if __name__ == "__main__":

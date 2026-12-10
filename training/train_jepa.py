@@ -1,348 +1,664 @@
+"""Phase-aware JEPA v2.2 trainer (plain PyTorch) — VERBOSE LOGGING BUILD."""
 import argparse
+from functools import partial
 import json
+import math
+import subprocess
+import sys
+import time
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional, Tuple
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import numpy as np
-import pytorch_lightning as pl
 import torch
-from pytorch_lightning.callbacks import LearningRateMonitor, ModelCheckpoint
 from torch.utils.data import DataLoader
 
 from config import KinematicsConfig
 from models.sequence_dataset import (
-    FOVEAL_PTS, GLOBAL_PTS, JomonGazeSequenceDataset, UtteranceEmbedder,
-    build_dataset_splits, collate_gaze_windows,
+    GLOBAL_PTS, FOVEAL_PTS, UtteranceEmbedder, build_dataset_splits, collate_gaze_windows,
+    collate_variable_horizon,
 )
-from models.trajectory_jepa_text import SurfaceGroundedTrajectoryJEPAWithText, compute_jepa_text_losses
-from utils.crash_logger import setup_crash_logger
+from models.trajectory_jepa import SurfaceGroundedTrajectoryJEPA
+from models.trajectory_jepa_text import (
+    SurfaceGroundedTrajectoryJEPAWithText, compute_jepa_text_losses,
+)
+from training.eval_horizons import (
+    evaluate_generation, evaluate_trajectory, evaluate_utterance, load_model_from_checkpoint,
+    make_dataset, phase_a_gates, phase_b_gates, load_weights_into,
+)
 
+A_WEIGHTS = dict(pos_weight=2.0, dir_weight=3.0, fix_weight=0.5, jepa_weight=0.3,
+                 speech_weight=0.0, text_weight=0.0, flow_weight=5.0, head_vel_weight=2.0,
+                 head_pos_weight=1.5, head_env_weight=1.0, miss_weight=2.0, fovea_weight=1.0,
+                 onset_weight=0.3, onset_pos_weight=8.0, text_flow_weight=0.0,
+                 view_weight=2.0, radial_weight=1.0, shell_weight=2.0,
+                 speed_weight=2.0, head_disp_weight=2.0, head_speed_weight=1.0,
+                 hug_weight=2.0, hug_min_mm=150.0)
 
-def build_model_from_name(model_name, ctx_input_dim, speech_dim=1024, context_len=30, horizon_len=15,
-                          d_model=64, n_heads=4, dropout=0.1, ema_decay=0.996,
-                          ptv3_backbone="ptv3_sonata", use_ptv3=True, n_flow_steps=16,
-                          slm_model_name="Qwen/Qwen2.5-1.5B-Instruct", slm_use_lora=False):
-    if model_name.lower() not in ("jepa_text", "trajectory_jepa_text", "ptv3_jepa_qwen"):
-        raise ValueError(f"Only 'jepa_text' is supported, got {model_name!r}")
-    if slm_use_lora:
-        raise ValueError("LoRA removed; use slm_use_lora=False")
-    return SurfaceGroundedTrajectoryJEPAWithText(
-        ctx_input_dim=ctx_input_dim, kin_dim=27, speech_dim=speech_dim, horizon_len=horizon_len,
-        context_len=context_len, d_model=d_model, n_heads=n_heads, dropout=dropout, ema_decay=ema_decay,
-        ptv3_backbone=ptv3_backbone, use_ptv3=use_ptv3, n_flow_steps=n_flow_steps,
-        slm_model_name=slm_model_name, slm_use_lora=False)
+B_WEIGHTS = dict(pos_weight=0.0, dir_weight=0.0, fix_weight=0.0, jepa_weight=0.0,
+                 speech_weight=0.0, text_weight=1.0, flow_weight=0.0, head_vel_weight=0.0,
+                 head_pos_weight=0.0, head_env_weight=0.0, miss_weight=0.0, fovea_weight=0.0,
+                 onset_weight=0.5, onset_pos_weight=8.0, text_flow_weight=0.0,
+                 view_weight=0.0, radial_weight=0.0, shell_weight=0.0,
+                 speed_weight=0.0, head_disp_weight=0.0, head_speed_weight=0.0,
+                 hug_weight=0.0, hug_min_mm=150.0)
 
+C_STAGES = [
+    dict(stage=1, window=5.0,  stride=2.0, detach=2, lr_traj=1e-5, lr_text=3e-5, lr_onset=1e-4, epochs=4),
+    dict(stage=2, window=10.0, stride=4.0, detach=2, lr_traj=1e-5, lr_text=3e-5, lr_onset=1e-4, epochs=4),
+    dict(stage=3, window=20.0, stride=8.0, detach=4, lr_traj=5e-6, lr_text=2e-5, lr_onset=5e-5, epochs=4),
+    dict(stage=4, window=30.0, stride=6.0, detach=4, lr_traj=5e-6, lr_text=2e-5, lr_onset=5e-5, epochs=3),
+    dict(stage=5, window=45.0, stride=3.0, detach=8, lr_traj=2e-5, lr_text=4e-5, lr_onset=1.5e-4, epochs=3),
+    dict(stage=6, window=50.0, stride=1.0, detach=8, lr_traj=1e-5, lr_text=3e-5, lr_onset=1e-4, epochs=2),
+]
 
-def compute_model_losses(model_name, outputs, batch, pos_weight=2.0, dir_weight=2.0, fix_weight=0.5,
-                         jepa_weight=0.3, speech_weight=0.2, text_weight=1.0, flow_weight=5.0,
-                         head_pos_weight=2.0, miss_weight=3.0):
-    return compute_jepa_text_losses(outputs, batch, pos_weight, dir_weight, fix_weight, jepa_weight,
-                                    speech_weight, text_weight, flow_weight, head_pos_weight, miss_weight)
+HUG_MIN_VIEW_MM = 150.0
+RIG_ERR_MAX_MM = 120.0
 
+STEP_METRIC_KEYS = (
+    "pos_loss", "ang_loss", "miss_loss", "miss_rate", "traj_flow_loss",
+    "head_vel_loss", "head_pos_loss", "head_env_loss", "view_loss", "radial_loss",
+    "shell_loss", "fovea_loss", "fovea_nll", "fovea_sigma", "fovea_cover",
+    "fix_loss", "jepa_loss", "onset_loss", "onset_precision", "onset_recall",
+    "text_loss", "text_flow_loss", "text_active_count",
+    "eye_ang_deg", "head_ang_deg", "view_dist_err_mm", "head_radial_err_mm",
+    "min_view_dist_mm", "tanh_saturation_frac", "head_speed_p95_mm",
+    "sample_teacher_gap_mm", "onset_f1", "head_disp_loss", "head_speed_loss",
+    "speed_loss", "hug_loss"
+)
 
-class GazeTrajectoryLightningModule(pl.LightningModule):
-    def __init__(self, model_name="jepa_text", ctx_input_dim=1053, speech_dim=1024, context_len=30,
-                 horizon_len=15, target_hz=30.0, d_model=64, n_heads=4, dropout=0.1, ema_decay=0.996,
-                 ptv3_backbone="ptv3_sonata", use_ptv3=True, unfreeze_ptv3=False, n_flow_steps=16,
-                 slm_model_name="Qwen/Qwen2.5-1.5B-Instruct", slm_use_lora=False, lr=3e-4,
-                 weight_decay=1e-4, pos_weight=2.0, dir_weight=2.0, fix_weight=0.5, jepa_weight=0.3,
-                 speech_weight=0.2, text_weight=1.0, flow_weight=5.0, head_pos_weight=2.0,
-                 miss_weight=3.0, embedder_model="intfloat/multilingual-e5-large",
-                 probe_every_n_steps=250, probe_rollout_steps=90, probe_flow_steps=16,
-                 probe_text_items=2, probe_text=True) -> None:
-        super().__init__()
-        self.save_hyperparameters()
-        self.model_name = model_name.lower()
-        self.target_hz = target_hz
-        self.lr, self.weight_decay = lr, weight_decay
-        self.pos_weight, self.dir_weight, self.fix_weight = pos_weight, dir_weight, fix_weight
-        self.jepa_weight, self.speech_weight = jepa_weight, speech_weight
-        self.text_weight, self.flow_weight = text_weight, flow_weight
-        self.head_pos_weight, self.miss_weight = head_pos_weight, miss_weight
-        self.model = build_model_from_name(model_name, ctx_input_dim, speech_dim, context_len,
-                                           horizon_len, d_model, n_heads, dropout, ema_decay,
-                                           ptv3_backbone, use_ptv3, n_flow_steps, slm_model_name,
-                                           slm_use_lora)
-        self.model.set_ptv3_trainable(bool(unfreeze_ptv3))
-        self._val: list = []
-        self.probe_every_n_steps = int(probe_every_n_steps)
-        self.probe_rollout_steps = int(probe_rollout_steps)
-        self.probe_flow_steps = int(probe_flow_steps)
-        self.probe_text_items = int(probe_text_items)
-        self.probe_text = bool(probe_text)
-        self._probe_val_batch = None
+def git_sha() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                       stderr=subprocess.DEVNULL).decode().strip()
+    except Exception:
+        return "unknown"
 
-    def forward(self, batch):
-        return self.model(batch)
+def _move(b, dev):
+    return {k: (v.to(dev) if torch.is_tensor(v) else v) for k, v in b.items()}
 
-    def _losses(self, outputs, batch):
-        return compute_model_losses(self.model_name, outputs, batch, self.pos_weight, self.dir_weight,
-                                    self.fix_weight, self.jepa_weight, self.speech_weight,
-                                    self.text_weight, self.flow_weight, self.head_pos_weight,
-                                    self.miss_weight)
+def _floats(d):
+    return {k: (float(v.detach()) if torch.is_tensor(v) else float(v))
+            for k, v in d.items() if isinstance(v, (int, float)) or torch.is_tensor(v)}
 
-    @torch.no_grad()
-    def _probe_collapse(self, batch: Dict[str, Any], tag: str) -> None:
-        if self.trainer is not None and getattr(self.trainer, "sanity_checking", False):
-            return
-        dev = next(self.parameters()).device
-        b = {k: (v.to(dev) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
-        was_training = self.model.training
-        self.model.eval()
-        try:
-            self._probe_impl(b, tag)
-        finally:
-            if was_training:
-                self.model.train()
+def _console(fh, msg: str) -> None:
+    print(msg, flush=True)
+    if fh is not None:
+        fh.write(msg + "\n")
+        fh.flush()
 
-    @torch.no_grad()
-    def _probe_impl(self, b: Dict[str, Any], tag: str) -> None:
-        model = self.model
-        bb = getattr(model, "backbone", model)
-        R = b["vessel_radius_mm"].view(-1, 1, 1).float()
-        C = b["bbox_center"].unsqueeze(1).float()
-        bsz = b["ctx_x"].size(0)
-        out = model(b)
-        _, mets = self._losses(out, b)
-        lat = out["pred_latents"].float()
-        dim_std = lat.reshape(-1, lat.size(-1)).std(0)
-        lat_std, D, live = float(dim_std.mean()), lat.size(-1), int((dim_std > 0.1).sum())
+def _fmt_metrics(m: Dict[str, Any], per_line: int = 6) -> List[str]:
+    keys = [k for k in sorted(m.keys()) if isinstance(m[k], (int, float))]
+    out = []
+    for i in range(0, len(keys), per_line):
+        out.append("    " + "  ".join(
+            f"{k}={m[k]:.4f}" if abs(m[k]) < 1e4 else f"{k}={m[k]:.3e}" for k in keys[i:i + per_line]))
+    return out
 
-        surf, _ = bb.surface_enc(b["cloud_feats"], b["log_gaze_bias"])
-        
-        mesh_pts = b["mesh_points_norm"]
-        mesh_nrms = b["mesh_normals"]
-        hit_a = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], mesh_pts, mesh_nrms, 1234)[0]
-        hit_b = bb._chunk(b["ctx_x"], surf, b["log_gaze_bias"], mesh_pts, mesh_nrms, 9999)[0]
+def micro_batch_for(window_sec: float, requested: int, effective: int) -> Tuple[int, int]:
+    if window_sec <= 10.0:
+        mb = requested
+    elif window_sec <= 20.0:
+        mb = min(requested, 4)
+    elif window_sec <= 40.0:
+        mb = min(requested, 2)
+    else:
+        mb = 1
+    mb = max(1, mb)
+    return mb, max(1, int(round(effective / mb)))
 
-        noise_gap = float(((hit_a - hit_b).norm(dim=-1) * R.squeeze(-1)).mean())
+def group_of(name: str) -> str:
+    if "aux_head.onset_head" in name:
+        return "onset"
+    if "text_head.resampler" in name:
+        return "text"
+    if "pre_adapter" in name:
+        return "adapter"
+    if "desc_proj" in name:
+        return "desc"
+    if "text_flow" in name or "text_slot_emb" in name:
+        return "text_flow"
+    return "traj"
 
-        roll = model.rollout_autoregressive(
-            b, steps=self.probe_rollout_steps, dt=1.0 / self.target_hz,
-            generate_text=False, n_flow_steps=self.probe_flow_steps, seed=7,
-        )
-        
-        snap_mm = (roll["snapped_pos_norm"].float() * R + C).cpu().numpy()
-        head_mm = (roll["head_pos_norm"].float() * R + C).cpu().numpy()
-        miss = float(roll["miss_prob"].float().mean())
-        hf = roll["head_fwd"][0].float().cpu().numpy()
-        p, hp = snap_mm[0], head_mm[0]
-        d = np.linalg.norm(np.diff(p, axis=0), axis=-1)
-        uniq, path, moving = int(np.unique(np.round(p, 3), axis=0).shape[0]), float(d.sum()), int((d > 1e-6).sum())
-        head_path = float(np.linalg.norm(np.diff(hp, axis=0), axis=-1).sum())
-        head_uniq = int(np.unique(np.round(hp, 2), axis=0).shape[0])
-        head_ang = float(np.degrees(np.arccos(np.clip(hf @ hf[0], -1.0, 1.0))).max())
-        batch_div = (float(np.linalg.norm(snap_mm.reshape(bsz, -1)[:, None] - snap_mm.reshape(bsz, -1)[None],
-                                          axis=-1)[np.triu_indices(bsz, 1)].mean()) if bsz > 1 else float("nan"))
+def build_param_groups(model, lrs: Dict[str, float]) -> List[Dict[str, Any]]:
+    buckets: Dict[str, List[torch.nn.Parameter]] = {}
+    for n, p in model.named_parameters():
+        if p.requires_grad:
+            buckets.setdefault(group_of(n), []).append(p)
+    out = []
+    for g, ps in buckets.items():
+        if ps:
+            out.append({"params": ps, "lr": float(lrs.get(g, lrs["traj"])), "name": g})
+    if not out:
+        raise RuntimeError("No trainable parameters after phase freezing")
+    return out
 
-        texts, flow_texts, text_err = [], [], ""
-        if self.probe_text and hasattr(model, "text_head"):
-            n = min(self.probe_text_items, bsz)
-            keep = torch.cat([lat[:n], out["surface_desc"][:n].expand(n, -1, -1)], 1)
-            try:
-                texts = model.text_head.generate_from_prefix(
-                    model.text_head.resampler(keep).to(dtype=model.text_head.lm_dtype()), max_new_tokens=24)
-                jc = lat[:n].mean(dim=1).unsqueeze(1) + model.text_slot_emb
-                xf = solve_flow_probe(model, jc, self.probe_flow_steps, 555)
-                flow_texts = model.text_head.generate_from_prefix(
-                    (xf * model.text_head.emb_rms).to(dtype=model.text_head.lm_dtype()), max_new_tokens=24)
-            except Exception as e:
-                text_err = f"{type(e).__name__}: {e}"
+def save_checkpoint(path: Path, model, kind: str, phase: str, stage: int, epoch: int,
+                    hp: Dict[str, Any], monitor: Dict[str, float],
+                    metrics: Dict[str, Any], opt=None) -> None:
+    sd = {k: v.detach().cpu() for k, v in model.state_dict().items()
+          if not k.startswith("text_head.lm.")}
+    payload = {"format": "jepa_v2", "model_kind": kind, "phase": phase, "stage": stage,
+               "epoch": epoch, "model": sd, "hparams": hp, "monitor": monitor,
+               "metrics": metrics, "git_sha": git_sha()}
+    if opt is not None:
+        payload["optimizer"] = opt.state_dict()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(payload, str(path))
 
-        flags = []
-        if uniq <= 2 or path < 1.0: flags.append("TRAJ_STATIC")
-        if noise_gap < 1.0: flags.append("NOISE_IGNORED")
-        if miss > 0.5: flags.append("RAY_MOSTLY_MISS")
-        if lat_std < 0.25 or live < max(1, D // 2): flags.append("LATENT_COLLAPSE")
-        if bsz > 1 and np.isfinite(batch_div) and batch_div < 1.0: flags.append("BATCH_IDENTICAL")
-        if head_path < 1.0 or head_uniq <= 2: flags.append("HEAD_STATIC")
-        if len(texts) >= 2 and len(set(texts)) == 1: flags.append("TEXT_REPEAT")
-        if text_err: flags.append("TEXT_ERROR")
+@torch.no_grad()
+def _dump_sample(a, model, kind: str, phase: str, probe: Dict[str, Any], dev, hz: float,
+                 opt_step: int, epoch: int, samp_fh, log_fh) -> None:
+    if probe is None:
+        return
+    was = model.training
+    model.eval()
+    try:
+        want_text = (kind == "with_text" and phase in ("b", "c"))
+        if hasattr(model, "text_head"):
+            out = model.rollout_autoregressive(
+                probe, steps=int(round(5.0 * hz)), dt=1.0 / hz, generate_text=want_text,
+                n_flow_steps=a.k_sample_eval, seed=1234, text_trigger="onset",
+                save_both_texts=False)
+        else:
+            out = model.rollout_autoregressive(
+                probe, steps=int(round(5.0 * hz)), dt=1.0 / hz,
+                n_flow_steps=a.k_sample_eval, seed=1234)
+        g = lambda k: float(out[k]) if k in out else None
+        texts = [t["text"] for t in out.get("generated_texts_with_ts", [])][: a.sample_texts]
+        rec = {"phase": phase, "stage": a.stage, "epoch": epoch, "opt_step": opt_step,
+               "miss_rate": g("miss_prob_mean") if "miss_prob_mean" in out else float(out["miss_prob"].mean()),
+               "gaze_path_mm": g("gaze_path_mm"), "head_speed_p95_mm": g("head_speed_p95_mm"),
+               "head_drift_mm": g("head_drift_mm"), "tanh_sat": g("tanh_saturation_frac"),
+               "view_mean_mm": (float(out["view_dist_mm"].mean()) if "view_dist_mm" in out else None),
+               "view_min_mm": (float(out["min_view_dist_mm"]) if "min_view_dist_mm" in out else None),
+               "onset_triggers": int(out.get("onset_trigger_count", 0.0)),
+               "gt_text": next((s for s in probe.get("utterance_text", []) if s), ""),
+               "texts": texts}
+        samp_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        samp_fh.flush()
+        head = (f"  [sample s{opt_step} ep{epoch}] miss={rec['miss_rate']:.2f} "
+                f"path={rec['gaze_path_mm'] or 0:.0f}mm hp95={rec['head_speed_p95_mm'] or 0:.0f}mm/s "
+                f"drift={rec['head_drift_mm'] or 0:.0f}mm sat={rec['tanh_sat'] or 0:.2f}")
+        if rec["view_mean_mm"] is not None:
+            head += f" view={rec['view_mean_mm']:.0f}/{rec['view_min_mm']:.0f}mm"
+        lines = [head]
+        for t in texts:
+            lines.append(f"    gen: {t}")
+        if rec["gt_text"]:
+            lines.append(f"    gt : {rec['gt_text']}")
+        _console(log_fh, "\n".join(lines))
+    except Exception as e:
+        _console(log_fh, f"  [sample s{opt_step} ep{epoch}] SKIPPED "
+                         f"({type(e).__name__}: {str(e)[:160]})")
+    finally:
+        model.train(was)
 
-        keys = ("loss", "pos_loss", "ang_loss", "eye_ang_deg", "head_ang_deg", "head_pos_loss",
-                "miss_loss", "miss_rate", "traj_flow_loss", "text_flow_loss", "text_loss",
-                "jepa_loss", "vicreg_var", "text_active_count")
-        self.print(f"\n[probe {tag}] " + "-" * 60)
-        self.print("  " + " ".join(f"{k}={float(v):.3g}" for k, v in mets.items() if k in keys))
-        self.print(f"  latent : std={lat_std:.3f} live={live}/{D} time_std={lat.std(dim=1).mean():.3f} "
-                   f"batch_std={lat.mean(1).std(0).mean():.3f}")
-        self.print(f"  gaze   : uniq={uniq}/{len(p)} path={path:.1f}mm moving={moving}/{len(d)} miss={miss:.2f}")
-        self.print(f"  HEAD   : path={head_path:.1f}mm uniq={head_uniq}/{len(hp)} max_angle={head_ang:.1f}deg")
-        self.print(f"  noise-sens={noise_gap:.2f}mm  batch-div={batch_div:.2f}mm")
-        for i, t in enumerate(texts): self.print(f"  text[{i}] : {t}")
-        for i, t in enumerate(flow_texts): self.print(f"  flow[{i}] : {t}")
-        if text_err: self.print(f"  text ERR : {text_err}")
-        self.print(f"  FLAGS  : {' '.join(flags) if flags else 'OK'}")
-        self.print("-" * 72, flush=True)
+@torch.no_grad()
+def _mid_eval(a, model, phase: str, val_ds, dev, hz: float, opt_step: int, epoch: int,
+              eval_fh, log_fh, weights: Dict[str, float]) -> None:
+    was = model.training
+    model.eval()
+    try:
+        if phase == "b":
+            r = evaluate_utterance(model, val_ds, dev, a.val_batch, 96, 0)
+            line = (f"  [mideval s{opt_step} ep{epoch}] text_ce={r['text_ce']:.3f} "
+                    f"onset_f1={r['onset_f1']:.3f} prec={r['onset_precision']:.2f} "
+                    f"rec={r['onset_recall']:.2f} pos_frac={r['onset_pos_frac']:.3f}")
+            rec = {"scope": "mid", "phase": phase, "epoch": epoch, "opt_step": opt_step, "utterance": r}
+        else:
+            lw = {k: v for k, v in weights.items() if k != "text_weight"}
+            r = evaluate_trajectory(model, val_ds, dev, a.val_batch, 96, "none", hz, 15, 0, loss_weights=lw)
+            m = r["metrics"]
+            line = (f"  [mideval s{opt_step} ep{epoch}] miss={m['miss_rate']:.3f} "
+                    f"fde0.5={m['fde_0.50s_mm']:.1f} ade0.5={m['ade_0.50s_mm']:.1f} "
+                    f"path={m.get('gaze_path_mm', 0):.0f}mm hp95={m.get('head_speed_p95_mm', 0):.0f} "
+                    f"sat={m.get('tanh_saturation_frac', 0):.2f} "
+                    f"gap={m.get('sample_teacher_gap_mm', 0):.1f}mm "
+                    f"viewerr={m.get('view_dist_err_mm', 0):.1f}mm")
+            rec = {"scope": "mid", "phase": phase, "epoch": epoch, "opt_step": opt_step, "metrics": m}
+        eval_fh.write(json.dumps(rec, ensure_ascii=False, default=float) + "\n")
+        eval_fh.flush()
+        _console(log_fh, line)
+    except Exception as e:
+        _console(log_fh, f"  [mideval s{opt_step} ep{epoch}] SKIPPED "
+                         f"({type(e).__name__}: {str(e)[:160]})")
+    finally:
+        model.train(was)
 
-    def on_validation_epoch_start(self):
-        self._val.clear()
-
-    def training_step(self, batch, batch_idx):
-        loss, metrics = self._losses(self.model(batch), batch)
-        for k, v in metrics.items():
-            self.log(f"train/{k}", v, on_step=False, on_epoch=True, prog_bar=(k == "loss"),
-                     batch_size=batch["ctx_x"].size(0))
-        return loss
-
-    def on_train_batch_end(self, outputs: Any, batch: Any, batch_idx: int) -> None:
-        self.model.update_ema_target()
-        if self.probe_every_n_steps > 0 and self.global_step % self.probe_every_n_steps == 0:
-            self._probe_collapse(batch, tag=f"step={self.global_step} ep={self.current_epoch}")
-
-    def validation_step(self, batch: Dict[str, Any], batch_idx: int) -> None:
-        if self._probe_val_batch is None:
-            self._probe_val_batch = {k: (v.detach().cpu() if isinstance(v, torch.Tensor) else v)
-                                     for k, v in batch.items()}
-        out = self.model(batch)
-        _, metrics = self._losses(out, batch)
-        for k, v in metrics.items():
-            self.log(f"val/{k}", v, on_step=False, on_epoch=True, prog_bar=(k == "loss"),
-                     batch_size=batch["ctx_x"].size(0))
-        r = batch["vessel_radius_mm"].unsqueeze(-1).unsqueeze(-1)
-        c = batch["bbox_center"].unsqueeze(1)
-        self._val.append({"p": (out["snapped_pos_norm"] * r + c).detach().float().cpu(),
-                          "g": batch["fut_pos_mm"].float().cpu(),
-                          "pf": torch.sigmoid(out["fix_logits"]).detach().float().cpu(),
-                          "gf": batch["fut_fixation"].float().cpu(),
-                          "hp": (out["head_pos_norm"] * r + c).detach().float().cpu(),
-                          "hg": (batch["fut_kin"][..., 18:21] * r + c).float().cpu(),
-                          "miss": out["miss_prob"].detach().float().cpu()})
-
-    def on_validation_epoch_end(self):
-        if not self._val:
-            return
-        from training.eval_horizons import compute_horizon_metrics
-        m = compute_horizon_metrics(torch.cat([x["p"] for x in self._val]),
-                                    torch.cat([x["g"] for x in self._val]),
-                                    torch.cat([x["pf"] for x in self._val]),
-                                    torch.cat([x["gf"] for x in self._val]),
-                                    target_hz=self.target_hz)
-        hp_err = torch.norm(torch.cat([x["hp"] for x in self._val]) - torch.cat([x["hg"] for x in self._val]), dim=-1)
-        m["head_ade_0.50s_mm"] = round(float(hp_err.mean()), 4)
-        m["miss_rate"] = round(float(torch.cat([x["miss"] for x in self._val]).mean()), 4)
-        self._val.clear()
-        for name, v in m.items():
-            self.log(f"val/{name}", v, on_step=False, on_epoch=True, prog_bar=(name == "fde_0.50s_mm"))
-        if self._probe_val_batch is not None:
-            self._probe_collapse(self._probe_val_batch, tag=f"VAL ep={self.current_epoch}")
-
-    def configure_optimizers(self):
-        opt = torch.optim.AdamW([p for p in self.parameters() if p.requires_grad],
-                                lr=self.lr, weight_decay=self.weight_decay)
-        sch = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, int(self.trainer.max_epochs or 1)),
-                                                         eta_min=self.lr * 0.05)
-        return {"optimizer": opt, "lr_scheduler": {"scheduler": sch, "interval": "epoch"}}
-
-
-def solve_flow_probe(model, jc, nfs, seed):
-    from models.trajectory_jepa import solve_flow
-    return solve_flow(model.text_flow, jc, model.text_head.lm_hidden, nfs, seed)
-
-
-def main():
-    setup_crash_logger(run_name="train_jepa")
-    cfg = KinematicsConfig()
-    ap = argparse.ArgumentParser(description="Train raycast flow-matching JEPA + frozen Qwen.")
-    ap.add_argument("--version", default=cfg.dataset_version, choices=["raw", "v1", "v2"])
-    ap.add_argument("--model", default="jepa_text")
-    ap.add_argument("--ptv3_backbone", default="ptv3_sonata",
-                    choices=["ptv3_sonata", "ptv3_concerto", "ptv3_utonia"])
-    ap.add_argument("--no_ptv3", action="store_true")
-    ap.add_argument("--unfreeze_ptv3", action="store_true")
-    ap.add_argument("--split_by", default="utterance", choices=["utterance", "object"])
-    ap.add_argument("--val_object_ids", nargs="*", default=None)
-    ap.add_argument("--test_object_ids", nargs="*", default=None)
-    ap.add_argument("--val_object_ratio", type=float, default=0.25)
-    ap.add_argument("--embedder_model", default="intfloat/multilingual-e5-large")
-    ap.add_argument("--slm_model", default="Qwen/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--context_sec", type=float, default=1.0)
-    ap.add_argument("--horizon_sec", type=float, default=0.5)
-    ap.add_argument("--stride_sec", type=float, default=0.5)
-    ap.add_argument("--speech_dropout", type=float, default=0.5)
-    ap.add_argument("--text_weight", type=float, default=1.0)
-    ap.add_argument("--flow_weight", type=float, default=5.0)
-    ap.add_argument("--pos_weight", type=float, default=2.0)
-    ap.add_argument("--dir_weight", type=float, default=2.0)
-    ap.add_argument("--jepa_weight", type=float, default=0.3)
-    ap.add_argument("--head_pos_weight", type=float, default=2.0)
-    ap.add_argument("--miss_weight", type=float, default=3.0)
-    ap.add_argument("--n_flow_steps", type=int, default=16)
+def build_arg_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description="Train JEPA v2.2 (phase a/b/c, verbose logging).")
+    ap.add_argument("--phase", default="a", choices=["a", "b", "c"])
+    ap.add_argument("--stage", type=int, default=1)
+    ap.add_argument("--version", default="v1", choices=["raw", "v1", "v2"])
+    ap.add_argument("--split_by", default="object", choices=["utterance", "object"])
     ap.add_argument("--val_spoken_ratio", type=float, default=0.15)
+    ap.add_argument("--epochs", type=int, default=0, help="0 = phase/stage default")
+    ap.add_argument("--batch", type=int, default=8, help="effective batch")
+    ap.add_argument("--micro_batch", type=int, default=8)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--weight_decay", type=float, default=0.01)
+    ap.add_argument("--horizon_sec", type=float, default=5.0)
+    ap.add_argument("--stride_sec", type=float, default=1.0)
+    ap.add_argument("--horizons", default="2,3,5,8",
+                    help="comma-sep batch horizons (s); each batch draws one (phase a/c)")
+    ap.add_argument("--yaw_prob", type=float, default=0.5,
+                    help="per-sample probability of discrete yaw-rotation augmentation")
+    ap.add_argument("--no_window_jitter", action="store_true",
+                    help="disable random window-start jitter in the trajectory index")
+    ap.add_argument("--feedback_noise", type=float, default=0.01,
+                    help="train-only noise scale injected into carried feedback context")
+    ap.add_argument("--val_stride_sec", type=float, default=2.0)
+    ap.add_argument("--spatial_sigma_mm", type=float, default=8.0)
+    ap.add_argument("--speech_dropout", type=float, default=0.5)
+    ap.add_argument("--k_sample", type=int, default=4)
+    ap.add_argument("--k_sample_eval", type=int, default=16)
+    ap.add_argument("--detach_every", type=int, default=2)
     ap.add_argument("--d_model", type=int, default=64)
     ap.add_argument("--n_heads", type=int, default=4)
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--ema_decay", type=float, default=0.996)
-    ap.add_argument("--batch_size", type=int, default=8)
-    ap.add_argument("--max_epochs", type=int, default=12)
-    ap.add_argument("--lr", type=float, default=3e-4)
-    ap.add_argument("--weight_decay", type=float, default=1e-4)
-    ap.add_argument("--num_workers", type=int, default=0)
+    ap.add_argument("--ptv3_backbone", default="ptv3_sonata")
+    ap.add_argument("--use_ptv3", action="store_true")
+    ap.add_argument("--slm", action="store_true", help="build frozen Qwen (required for b/c)")
+    ap.add_argument("--slm_model", default="Qwen/Qwen2.5-1.5B-Instruct")
+    ap.add_argument("--embedder_model", default="intfloat/multilingual-e5-large")
+    ap.add_argument("--init_from", type=Path, default=None)
+    ap.add_argument("--resume", type=Path, default=None)
+    ap.add_argument("--val_max_windows", type=int, default=256)
+    ap.add_argument("--val_batch", type=int, default=4)
+    ap.add_argument("--gen_items", type=int, default=8)
+    ap.add_argument("--gen_rollout_sec", type=float, default=20.0)
+    ap.add_argument("--max_steps", type=int, default=0)
+    ap.add_argument("--log_every", type=int, default=10, help="optimizer steps between step logs")
+    ap.add_argument("--sample_every", type=int, default=50,
+                    help="optimizer steps between free-running sample dumps (0=off)")
+    ap.add_argument("--mid_eval_steps", type=int, default=300,
+                    help="optimizer steps between mid-epoch evals (0=off)")
+    ap.add_argument("--sample_texts", type=int, default=2)
+    ap.add_argument("--num_workers", type=int, default=4)
+    ap.add_argument("--bf16", action="store_true")
+    ap.add_argument("--stop_on_gate", action="store_true")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--save_dir", type=Path, default=Path("runs/stage6_raycast_jepa"))
-    ap.add_argument("--probe_every", type=int, default=250)
-    ap.add_argument("--probe_steps", type=int, default=90)
-    ap.add_argument("--no_probe_text", action="store_true")
-    args = ap.parse_args()
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--out", type=Path, default=Path("runs/phase_a"))
+    ap.add_argument("--clip", type=float, default=5.0, help="grad-norm clip")
+    ap.add_argument("--warmup_steps", type=int, default=300)
+    ap.add_argument("--context_range", default="1.0,3.0",
+                    help="min,max context seconds; batches draw one length in between")
+    ap.add_argument("--val_context_sec", type=float, default=2.0,
+                    help="FIXED context for val/gen so epoch-to-epoch gates stay comparable")
+    ap.add_argument("--ctx_jitter", type=float, default=0.002,
+                    help="train-only context jitter; differenced 30x into vel, 900x into acc")
+    return ap
 
-    pl.seed_everything(args.seed, workers=True)
-    cfg = KinematicsConfig(dataset_version=args.version)
-    splits = build_dataset_splits(cfg, args.split_by, args.val_spoken_ratio, args.val_object_ids,
-                                  args.test_object_ids, args.val_object_ratio, args.seed, True)
-    if not splits["train"]:
-        raise RuntimeError("No training records")
-    embedder = UtteranceEmbedder(args.embedder_model, cfg.processed_root / "utterance_emb_cache")
-    common = dict(target_hz=cfg.target_hz, context_sec=args.context_sec, horizon_sec=args.horizon_sec,
-                  stride_sec=args.stride_sec, global_pts=GLOBAL_PTS, foveal_pts=FOVEAL_PTS,
-                  spatial_sigma_mm=cfg.hololens_2_spatial_error_mm, seed=args.seed)
-    train_ds = JomonGazeSequenceDataset(splits["train"], embedder,
-                                        speech_dropout_prob=args.speech_dropout, is_train=True, **common)
-    val_rec = splits["val_spoken"] or splits["test"]
-    if not val_rec:
-        raise RuntimeError("No validation records")
-    val_ds = JomonGazeSequenceDataset(val_rec, embedder, speech_dropout_prob=0.0, is_train=False, **common)
-    lk = dict(batch_size=args.batch_size, num_workers=args.num_workers,
-              pin_memory=torch.cuda.is_available(), collate_fn=collate_gaze_windows)
-    train_loader = DataLoader(train_ds, shuffle=True, **lk)
-    val_loader = DataLoader(val_ds, shuffle=False, **lk)
+def run_training(a) -> Dict[str, Any]:
+    if a.phase in ("b", "c") and not a.slm:
+        raise ValueError("Phase b/c require --slm (the frozen Qwen text head)")
+    torch.manual_seed(a.seed)
+    np.random.seed(a.seed)
+    dev = torch.device(a.device)
+    cfg = KinematicsConfig(dataset_version=a.version)
+    a.out.mkdir(parents=True, exist_ok=True)
+    log_fh = (a.out / "train_log.txt").open("a", encoding="utf-8")
+    samp_fh = (a.out / "samples.jsonl").open("a", encoding="utf-8")
+    eval_fh = (a.out / "eval_log.jsonl").open("a", encoding="utf-8")
 
-    lit = GazeTrajectoryLightningModule(
-        model_name=args.model, ctx_input_dim=int(train_ds[0]["ctx_x"].shape[-1]),
-        speech_dim=train_ds.speech_dim, context_len=train_ds.ctx_len, horizon_len=train_ds.fut_len,
-        target_hz=cfg.target_hz, d_model=args.d_model, n_heads=args.n_heads, dropout=args.dropout,
-        ema_decay=args.ema_decay, ptv3_backbone=args.ptv3_backbone, use_ptv3=not args.no_ptv3,
-        unfreeze_ptv3=args.unfreeze_ptv3, n_flow_steps=args.n_flow_steps,
-        slm_model_name=args.slm_model, slm_use_lora=False, lr=args.lr, weight_decay=args.weight_decay,
-        pos_weight=args.pos_weight, dir_weight=args.dir_weight, jepa_weight=args.jepa_weight,
-        text_weight=args.text_weight, flow_weight=args.flow_weight,
-        head_pos_weight=args.head_pos_weight, miss_weight=args.miss_weight,
-        embedder_model=args.embedder_model, probe_every_n_steps=args.probe_every,
-        probe_rollout_steps=args.probe_steps, probe_text=not args.no_probe_text)
-    run_dir = args.save_dir / f"{args.version}_{args.model}_{args.ptv3_backbone}"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    ckpt = ModelCheckpoint(
-        dirpath=run_dir / "checkpoints", 
-        filename="{epoch:02d}-{val_fde_0.50s_mm:.2f}",
-        monitor="val/fde_0.50s_mm", 
-        mode="min", 
-        save_top_k=3,
-        save_last=True
-    )
-    trainer = pl.Trainer(max_epochs=args.max_epochs,
-                         accelerator="gpu" if torch.cuda.is_available() else "cpu", devices=1,
-                         precision="bf16-mixed" if torch.cuda.is_available() else "32-true",
-                         callbacks=[ckpt, LearningRateMonitor(logging_interval="epoch")],
-                         default_root_dir=str(run_dir), gradient_clip_val=1.0, log_every_n_steps=10)
-    trainer.fit(lit, train_loader, val_loader)
-    (run_dir / "training_summary.json").write_text(json.dumps({
-        "model": args.model, "version": args.version, "split_by": args.split_by,
-        "best_checkpoint": ckpt.best_model_path, "train_windows": len(train_ds),
-        "val_windows": len(val_ds), "dropout_skipped_windows": train_ds.num_dropout_skipped,
-        "speech_dim": train_ds.speech_dim, "embedder_model": args.embedder_model,
-        "foveal_pts": FOVEAL_PTS, "global_pts": GLOBAL_PTS,
-        "flow_matching": True, "lora": False, "raycast_gaze": True, "head_pose_generated": True,
-    }, indent=2), encoding="utf-8")
+    stage_cfg = C_STAGES[max(0, min(5, a.stage - 1))] if a.phase == "c" else None
+    if stage_cfg is not None:
+        a.horizon_sec = float(stage_cfg["window"])
+        a.stride_sec = float(stage_cfg["stride"])
+        a.detach_every = int(stage_cfg["detach"])
+    epochs = a.epochs or (stage_cfg["epochs"] if stage_cfg else (10 if a.phase == "b" else 16))
+    mode = "utterance" if a.phase == "b" else "trajectory"
 
+    splits = build_dataset_splits(cfg, a.split_by, a.val_spoken_ratio, None, None, 0.25, a.seed, True)
+    emb = UtteranceEmbedder(a.embedder_model, cfg.processed_root / "utterance_emb_cache")
+
+    if mode == "trajectory":
+        if a.phase == "c" and stage_cfg is not None:
+            hz_list = tuple(sorted({round(stage_cfg["window"] * f, 2) for f in (0.4, 0.7, 1.0)}))
+        else:
+            hz_list = tuple(float(x) for x in str(a.horizons).split(",") if x.strip())
+        max_h = max(hz_list)
+    else:
+        hz_list, max_h = None, 0.0
+
+    # sized from the REAL indexed window (max_h), not the nominal horizon_sec
+    mb, accum = micro_batch_for((max_h or a.horizon_sec) if mode == "trajectory" else 0.5,
+                                a.micro_batch, a.batch)
+
+    ctx_lo, ctx_hi = (float(x) for x in str(a.context_range).split(",")) if a.context_range else (0.0, 0.0)
+    
+    train_ds = make_dataset(splits["train"], emb, cfg, mode, max_h or a.horizon_sec, a.stride_sec,
+                            True, a.speech_dropout, a.seed, a.spatial_sigma_mm,
+                            context_sec=ctx_hi, context_sec_range=(ctx_lo, ctx_hi),
+                            max_horizon_sec=max_h, yaw_prob=a.yaw_prob,
+                            window_jitter=not a.no_window_jitter)
+    val_records = splits["val_spoken"] or splits["test"]
+    val_ds = make_dataset(val_records, emb, cfg, mode, a.horizon_sec, a.val_stride_sec,
+                          False, 0.0, a.seed, a.spatial_sigma_mm,
+                          context_sec=a.val_context_sec)
+    gen_ds = (make_dataset(val_records, emb, cfg, "trajectory", 5.0, 4.0, False, 0.0,
+                           a.seed, a.spatial_sigma_mm, context_sec=a.val_context_sec) 
+              if a.phase == "b" else val_ds)
+
+    C = int(train_ds[0]["ctx_x"].shape[-1])
+    hz_i = int(round(cfg.target_hz))
+    ctx_choices = tuple(int(round(s * hz_i)) for s in (1.0, 1.5, 2.0, 2.5, 3.0))
+    train_collate = (partial(collate_variable_horizon, horizons=hz_list, hz=cfg.target_hz,
+                             ctx_choices=ctx_choices, ctx_min_frames=train_ds.ctx_min_frames)
+                     if hz_list else collate_gaze_windows)
+    dl = DataLoader(train_ds, batch_size=mb, shuffle=True, drop_last=True,
+                    num_workers=a.num_workers, collate_fn=train_collate,
+                    persistent_workers=a.num_workers > 0,
+                    pin_memory=(dev.type == "cuda"))
+    iters_per_epoch = len(dl)
+
+    kind = "backbone" if (a.phase == "a" and not a.slm) else "with_text"
+    hp = dict(ctx_input_dim=C, kin_dim=27, speech_dim=train_ds.speech_dim,
+              horizon_len=15, context_len=train_ds.ctx_len, d_model=a.d_model,
+              n_heads=a.n_heads, dropout=a.dropout, ema_decay=a.ema_decay,
+              ptv3_backbone=a.ptv3_backbone, use_ptv3=bool(a.use_ptv3), n_flow_steps=a.k_sample_eval,
+              dt=1.0 / cfg.target_hz, k_sample_train=a.k_sample, k_sample_eval=a.k_sample_eval,
+              grad_checkpoint=True, head_drag=0.85, head_v_max_mm_s=250.0,
+              detach_every_chunks=a.detach_every, log_teacher_gap=True,
+              global_pts=GLOBAL_PTS, foveal_pts=FOVEAL_PTS, use_text_flow=False,
+              slm_model_name=a.slm_model, max_text_len=256, num_text_latents=16,
+              embedder_model=a.embedder_model, target_hz=cfg.target_hz,
+              spatial_sigma_mm=a.spatial_sigma_mm, feedback_noise=a.feedback_noise,
+              ctx_jitter=a.ctx_jitter)
+
+    if kind == "backbone":
+        model = SurfaceGroundedTrajectoryJEPA(**{k: hp[k] for k in (
+            "ctx_input_dim", "kin_dim", "speech_dim", "horizon_len", "context_len", "d_model",
+            "n_heads", "dropout", "ema_decay", "ptv3_backbone", "use_ptv3", "n_flow_steps", "dt",
+            "k_sample_train", "k_sample_eval", "grad_checkpoint", "head_drag", "head_v_max_mm_s",
+            "detach_every_chunks", "log_teacher_gap", "global_pts", "foveal_pts",
+            "feedback_noise", "ctx_jitter")}).to(dev)
+    else:
+        model = SurfaceGroundedTrajectoryJEPAWithText(
+            **{k: hp[k] for k in (
+                "ctx_input_dim", "kin_dim", "speech_dim", "horizon_len", "context_len", "d_model",
+                "n_heads", "dropout", "ema_decay", "ptv3_backbone", "use_ptv3", "n_flow_steps",
+                "slm_model_name", "max_text_len", "num_text_latents", "dt", "k_sample_train",
+                "k_sample_eval", "grad_checkpoint", "detach_every_chunks", "use_text_flow",
+                "global_pts", "foveal_pts", "feedback_noise")}).to(dev)
+        model.set_phase(a.phase)
+
+    start_epoch = 1
+    src = a.resume or a.init_from
+    if src is not None:
+        ck = load_weights_into(model, src)
+        _console(log_fh, f"[init] loaded {src} (phase={ck.get('phase')}, epoch={ck.get('epoch')})")
+
+    model.train()
+    if a.phase == "a":
+        lrs = {"traj": a.lr, "onset": a.lr}
+        weights = dict(A_WEIGHTS)
+    elif a.phase == "b":
+        lrs = {"traj": 3e-5, "text": 5e-5, "adapter": 3e-5, "onset": 1e-4, "desc": 3e-5}
+        weights = dict(B_WEIGHTS)
+    else:
+        lrs = {"traj": stage_cfg["lr_traj"], "text": stage_cfg["lr_text"],
+               "adapter": stage_cfg["lr_text"], "onset": stage_cfg["lr_onset"],
+               "desc": stage_cfg["lr_traj"]}
+        weights = dict(A_WEIGHTS)
+        weights.update(speech_weight=0.2,
+                       text_weight={1: 0.3, 2: 0.6, 3: 1.0}.get(a.stage, 1.0))
+
+    groups = build_param_groups(model, lrs)
+    trainable = [p for g in groups for p in g["params"]]
+    opt = torch.optim.AdamW(groups, weight_decay=a.weight_decay)
+    if a.resume is not None:
+        ck = torch.load(str(a.resume), map_location="cpu", weights_only=False)
+        if "optimizer" in ck:
+            opt.load_state_dict(ck["optimizer"])
+            start_epoch = int(ck.get("epoch", 0)) + 1
+
+    total_opt = max(1, math.ceil(iters_per_epoch / accum) * epochs)
+    warm = min(a.warmup_steps, max(20, total_opt // 5))
+    def _lr_lambda(s: int) -> float:
+        if warm > 0 and s < warm:
+            return float(s + 1) / float(warm)
+        p = (s - warm) / max(1, total_opt - warm)
+        return 0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(p, 1.0)))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_lambda)
+
+    _console(log_fh, "=" * 100)
+    _console(log_fh, f"[run] phase={a.phase} stage={a.stage} kind={kind} mode={mode} "
+                     f"window={a.horizon_sec}s stride={a.stride_sec}s ctx={train_ds.ctx_len}f")
+    _console(log_fh, f"[data] train_windows={len(train_ds)} val_windows={len(val_ds)} "
+                     f"cloud={GLOBAL_PTS}+{FOVEAL_PTS} ctx_dim={C}")
+    _console(log_fh, f"[sched] micro_batch={mb} accum={accum} effective={a.batch} "
+                     f"iters/epoch={iters_per_epoch} total_opt_steps={total_opt} epochs={epochs}")
+    _console(log_fh, f"[log] log_every={a.log_every} sample_every={a.sample_every} "
+                     f"mid_eval_steps={a.mid_eval_steps}")
+    for g in groups:
+        _console(log_fh, f"[params] {g['name']:>8}: {sum(p.numel() for p in g['params']):>9,} lr={g['lr']:.2e}")
+    _console(log_fh, f"[weights] {weights}")
+    _eff_yaw = a.yaw_prob if mode == "trajectory" else 0.0
+    _eff_jit = (not a.no_window_jitter) if mode == "trajectory" else "onset-anchored 0/5/10f"
+    _eff_fb = a.feedback_noise if mode == "trajectory" else 0.0
+    _eff_hor = list(hz_list) if hz_list else [round(train_ds.fut_len / cfg.target_hz, 2)]
+    _console(log_fh, f"[diversity] mode={mode} horizons={_eff_hor} "
+                     f"context={ctx_lo}-{ctx_hi}s choices={list(ctx_choices)} "
+                     f"yaw_prob={_eff_yaw} window_jitter={_eff_jit} "
+                     f"feedback_noise={_eff_fb} ctx_jitter={a.ctx_jitter} "
+                     f"train_windows={len(train_ds)}")
+    _console(log_fh, "=" * 100)
+
+    (a.out / "config.json").write_text(json.dumps(
+        {**vars(a), "epochs": epochs, "micro_batch": mb, "accum": accum, "lrs": lrs,
+         "weights": weights, "hparams": hp, "model_kind": kind, "git_sha": git_sha(),
+         "train_windows": len(train_ds), "val_windows": len(val_ds),
+         "iters_per_epoch": iters_per_epoch, "total_opt_steps": total_opt},
+        indent=2, default=str), encoding="utf-8")
+
+    step_log = open(a.out / "metrics_step.jsonl", "a", encoding="utf-8")
+    epoch_metrics: Dict[str, Any] = {}
+    top: List[Tuple[Tuple[float, float], int, Dict[str, float]]] = []
+    entry_fde: Optional[float] = None
+    best_path, best_monitor = None, None
+    opt_step, gnorm = 0, 0.0
+    gates: Dict[str, bool] = {}
+    gate_pass = False
+    probe_b: Optional[Dict[str, Any]] = None
+    tag = f"{a.phase}/{a.stage}"
+
+    for epoch in range(start_epoch, epochs + 1):
+        t_ep = time.perf_counter()
+        run_loss, run_n = 0.0, 0
+        recent: List[float] = []
+        model.train()
+        
+        # Origin teacher curriculum
+        bb = getattr(model, "backbone", model)
+        if a.phase == "a":
+            bb.origin_teacher_prob = max(0.0, 1.0 - (epoch - 1) / max(1, epochs - 1))
+        else:
+            bb.origin_teacher_prob = 0.0
+        _console(log_fh, f"-- [ep{epoch}] start ({iters_per_epoch} iters, ~{iters_per_epoch // max(accum,1)} opt steps) origin_teacher_prob={bb.origin_teacher_prob:.2f}")
+        
+        for it, batch in enumerate(dl):
+            t0 = time.perf_counter()
+            b = _move(batch, dev)
+            if probe_b is None:
+                probe_b = {k: (v.detach().clone() if torch.is_tensor(v) else v) for k, v in b.items()}
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=a.bf16 and dev.type == "cuda"):
+                out = model(b)
+            out = {k: (v.float() if torch.is_tensor(v) and v.is_floating_point() else v)
+                   for k, v in out.items()}
+            if kind == "backbone":
+                z = torch.zeros((), device=dev)
+                out.update(text_loss=z, text_flow_loss=z.clone(), phase="a")
+            loss, mets = compute_jepa_text_losses(out, b, dt=1.0 / cfg.target_hz, **weights)
+            (loss / accum).backward()
+            lv = float(loss.detach())
+            run_loss += lv
+            run_n += 1
+            recent.append(lv)
+            recent = recent[-200:]
+            if (it + 1) % accum == 0:
+                gnorm = float(torch.nn.utils.clip_grad_norm_(trainable, a.clip))
+                opt.step()
+                sched.step()
+                opt.zero_grad(set_to_none=True)
+                model.update_ema_target()
+                opt_step += 1
+                lr0 = sched.get_last_lr()[0]
+                ms = (time.perf_counter() - t0) * 1000.0
+                gpu = torch.cuda.max_memory_allocated() / 2 ** 20 if dev.type == "cuda" else 0.0
+                if opt_step % a.log_every == 0:
+                    fm = _floats(mets)
+                    comp = " ".join(f"{k}={fm[k]:.3f}" for k in STEP_METRIC_KEYS
+                                    if k in fm and abs(fm[k]) > 1e-8)
+                    _console(log_fh,
+                             f"[{tag} ep{epoch} {it + 1}/{iters_per_epoch} s{opt_step}/{total_opt}] "
+                             f"loss={lv:.3f} ma={sum(recent) / len(recent):.3f} {comp} "
+                             f"| gn={gnorm:.2f} lr={lr0:.2e} | {ms:.0f}ms gpu={gpu:.0f}MB")
+                    step_log.write(json.dumps({
+                        "phase": a.phase, "stage": a.stage, "epoch": epoch, "iter": it,
+                        "opt_step": opt_step, "lr": lr0, "grad_norm": gnorm,
+                        "step_ms": ms, "gpu_mem_mb": gpu, "loss": lv, **fm}) + "\n")
+                    step_log.flush()
+                if a.sample_every and opt_step % a.sample_every == 0:
+                    _dump_sample(a, model, kind, a.phase, probe_b, dev, cfg.target_hz,
+                                 opt_step, epoch, samp_fh, log_fh)
+                if a.mid_eval_steps and opt_step % a.mid_eval_steps == 0:
+                    _mid_eval(a, model, a.phase, val_ds, dev, cfg.target_hz,
+                              opt_step, epoch, eval_fh, log_fh, weights)
+                if a.max_steps and opt_step >= a.max_steps:
+                    _console(log_fh, f"[stop] max_steps={a.max_steps} reached at ep{epoch}")
+                    break
+        if a.max_steps and opt_step >= a.max_steps:
+            pass
+
+        val: Dict[str, Any] = {}
+        _console(log_fh, f"-- [ep{epoch}] train_loss={run_loss / max(run_n, 1):.4f} "
+                         f"({time.perf_counter() - t_ep:.0f}s) · running validation …")
+        if a.phase == "b":
+            val["utterance"] = evaluate_utterance(model, val_ds, dev, a.val_batch, a.val_max_windows)
+            val["generation"] = evaluate_generation(
+                model, gen_ds, dev, a.gen_items, a.gen_rollout_sec, cfg.target_hz, a.k_sample_eval)
+            gates = phase_b_gates(val["utterance"], val["generation"]["metrics"])
+            monitor = {"monitor": -val["utterance"]["onset_f1"], "fde": 0.0}
+            _console(log_fh, f"  [val utterance] {val['utterance']}")
+            for ln in _fmt_metrics(val["generation"]["metrics"]):
+                _console(log_fh, f"  [val gen]{ln}")
+            for itm in val["generation"]["items"][: a.sample_texts]:
+                tx = itm["texts"][0] if itm["texts"] else ""
+                _console(log_fh, f"    [{itm['vessel']}] trig={itm['onset_trigger_count']}/"
+                                 f"{itm['gt_utterance_count']} miss={itm['miss_rate']:.2f} :: {tx}")
+        else:
+            lw = {k: v for k, v in weights.items() if k != "text_weight"}
+            traj = evaluate_trajectory(model, val_ds, dev, a.val_batch, a.val_max_windows,
+                                       "none", cfg.target_hz, 15, 0, loss_weights=lw)
+            val["trajectory"] = {k: v for k, v in traj.items() if k != "per_object"}
+            traj["per_object"].to_csv(a.out / "per_object.csv", index=False)
+            m = traj["metrics"]
+            gates = dict(phase_a_gates(m))
+            gates["view_dist_err<120mm"] = bool(m.get("view_dist_err_mm", 0.0) < RIG_ERR_MAX_MM)
+            gates["head_radial_err<120mm"] = bool(m.get("head_radial_err_mm", 0.0) < RIG_ERR_MAX_MM)
+            gates["no_surface_hug>150mm"] = bool(m.get("min_view_dist_mm", 0.0) > HUG_MIN_VIEW_MM)
+            _console(log_fh, f"  [val trajectory] miss={m['miss_rate']:.3f} "
+                             f"fde0.5={m['fde_0.50s_mm']:.2f} ade0.5={m['ade_0.50s_mm']:.2f} "
+                             f"fde1.0={m['fde_1.00s_mm']:.2f} path={m.get('gaze_path_mm', 0):.0f}mm")
+            for ln in _fmt_metrics(m):
+                _console(log_fh, ln)
+            po = traj["per_object"]
+            if "miss_rate" in po.columns:
+                worst = po.sort_values("miss_rate", ascending=False).head(3)
+                _console(log_fh, "  worst-by-miss: " + ", ".join(
+                    f"{row['vessel']}={row['miss_rate']:.2f}" for _, row in worst.iterrows()))
+            if "fde_0.50s_mm" in po.columns:
+                besto = po.sort_values("fde_0.50s_mm").head(3)
+                _console(log_fh, "  best-by-fde0.5: " + ", ".join(
+                    f"{row['vessel']}={row['fde_0.50s_mm']:.1f}mm" for _, row in besto.iterrows()))
+            cd = traj["chunk_drift"]
+            _console(log_fh, f"  chunk miss: {cd['per_chunk_miss']} "
+                             f"err_mm: {cd['per_chunk_pos_err_mm']} "
+                             f"monotonic_rise={cd['chunk_miss_monotonic_rise']}")
+            if a.phase == "c":
+                gen = evaluate_generation(model, gen_ds, dev, a.gen_items,
+                                          min(a.gen_rollout_sec, a.horizon_sec),
+                                          cfg.target_hz, a.k_sample_eval)
+                val["generation"] = gen
+                gates.update(phase_b_gates(traj["metrics"], gen["metrics"]))
+                if entry_fde is None:
+                    entry_fde = m["fde_0.50s_mm"]
+                gates["fde_not_regressed_15pct"] = bool(m["fde_0.50s_mm"] <= entry_fde * 1.15)
+                for ln in _fmt_metrics(gen["metrics"]):
+                    _console(log_fh, f"  [val gen]{ln}")
+                for itm in gen["items"][: a.sample_texts]:
+                    tx = itm["texts"][0] if itm["texts"] else ""
+                    _console(log_fh, f"    [{itm['vessel']}] trig={itm['onset_trigger_count']}/"
+                                     f"{itm['gt_utterance_count']} :: {tx}")
+            monitor = {"monitor": m["miss_rate"], "fde": m["fde_0.50s_mm"]}
+        _dump_sample(a, model, kind, a.phase, probe_b, dev, cfg.target_hz,
+                     opt_step, epoch, samp_fh, log_fh)
+        gate_pass = all(bool(v) for v in gates.values())
+        _console(log_fh, "  gates: " + "  ".join(
+            f"{'PASS' if v else 'FAIL'}:{k}" for k, v in gates.items())
+            + f"  => {'PASS' if gate_pass else 'FAIL'}")
+        epoch_metrics[str(epoch)] = {
+            "train_loss": run_loss / max(run_n, 1), "epoch_sec": time.perf_counter() - t_ep,
+            "opt_steps": opt_step, "val": val, "gates": gates, "gate_pass": gate_pass}
+        (a.out / "metrics_epoch.json").write_text(json.dumps(epoch_metrics, indent=2, default=float),
+                                                  encoding="utf-8")
+        (a.out / "val_report.json").write_text(json.dumps(
+            {"epoch": epoch, "phase": a.phase, "stage": a.stage, **val}, indent=2, default=float),
+            encoding="utf-8")
+        (a.out / "gates.json").write_text(json.dumps(gates, indent=2), encoding="utf-8")
+        eval_fh.write(json.dumps({"scope": "epoch", "phase": a.phase, "stage": a.stage,
+                                  "epoch": epoch, "opt_step": opt_step,
+                                  "train_loss": epoch_metrics[str(epoch)]["train_loss"],
+                                  "val": val, "gates": gates},
+                                 ensure_ascii=False, default=float) + "\n")
+        eval_fh.flush()
+        save_checkpoint(a.out / "checkpoints" / "last.pt", model, kind, a.phase, a.stage,
+                        epoch, hp, monitor, epoch_metrics[str(epoch)], opt)
+        key = (monitor["monitor"], monitor["fde"])
+        top.append((key, epoch, monitor))
+        top = sorted(top, key=lambda x: x[0])[:3]
+        if best_monitor is None or key < best_monitor:
+            best_monitor = key
+            best_path = a.out / "checkpoints" / "best.pt"
+            save_checkpoint(best_path, model, kind, a.phase, a.stage, epoch, hp, monitor,
+                            epoch_metrics[str(epoch)], opt)
+            _console(log_fh, f"  [ckpt] new best -> {best_path.name} monitor={key[0]:.4f} fde={key[1]:.2f}")
+        save_checkpoint(a.out / "checkpoints" / f"ep{epoch:02d}_m{key[0]:.4f}.pt",
+                        model, kind, a.phase, a.stage, epoch, hp, monitor, epoch_metrics[str(epoch)])
+        keep = {f"ep{e:02d}_m{k[0]:.4f}.pt" for k, e, _ in top} | {"best.pt", "last.pt"}
+        for p in (a.out / "checkpoints").glob("ep*_m*.pt"):
+            if p.name not in keep:
+                _console(log_fh, f"  [ckpt] prune {p.name}")
+                p.unlink(missing_ok=True)
+        _console(log_fh, f"-- [ep{epoch}] done loss={run_loss / max(run_n, 1):.3f} "
+                         f"monitor={key[0]:.4f} fde={key[1]:.2f} gate={gate_pass} "
+                         f"({time.perf_counter() - t_ep:.0f}s)")
+        if a.stop_on_gate and gate_pass:
+            _console(log_fh, "[gate] passed; stopping.")
+            break
+        if a.max_steps and opt_step >= a.max_steps:
+            _console(log_fh, "[stop] max_steps reached; ending run.")
+            break
+
+    step_log.close()
+    samp_fh.close()
+    eval_fh.close()
+    log_fh.close()
+    return {"run_dir": str(a.out), "best_ckpt": str(best_path), "best_monitor": best_monitor,
+            "epochs_run": len(epoch_metrics), "model_kind": kind, "phase": a.phase,
+            "stage": a.stage, "gates": gates, "gate_pass": gate_pass}
+
+def main() -> None:
+    a = build_arg_parser().parse_args()
+    print(json.dumps(run_training(a), indent=2, default=str))
 
 if __name__ == "__main__":
     main()

@@ -3,7 +3,7 @@
 uv run python -m processing.ingest_gaze --version v1
 
 # 2. Project gaze rays onto 3D meshes + cache canonical .npz surfaces
-uv run python -m processing.geometry_align --version v1
+uv run python -m processing.geometry_align --force-cache --num-points 262144
 
 # 3. Run Japanese ASR & optional verification across v1 recordings
 uv run python -m processing.transcribe_audio --version v1
@@ -120,3 +120,173 @@ uv run python scripts/generate_and_verify.py \
   --num_pottery 8 --steps 1800 --split_by object
 
 python3 -m http.server 8080 --bind 127.0.0.1
+
+---
+
+# --- data prep (already done, listed for completeness) ---
+uv run python -m processing.ingest_gaze --version v1
+uv run python -m processing.geometry_align --force-cache --num-points 262144
+uv run python -m scripts.rebuild_mesh_cache --mesh-dir data/processed/mesh_features --num-points 262144
+
+# --- gates 0/2 ---
+uv run python -m smoke_traj
+uv run python -m check_dataset --mode trajectory
+uv run python -m check_dataset --mode utterance
+
+# --- Phase A ---
+uv run python -m training.train_jepa --phase a --epochs 1 --max_steps 50 \
+    --stride_sec 2 --val_max_windows 64 --out runs/a_probe
+uv run python -m training.train_jepa --phase a --epochs 1 --out runs/a_ep1
+uv run python -m training.train_jepa --phase a --epochs 16 --stop_on_gate --out runs/a
+
+# --- eval ---
+uv run python -m training.eval_horizons --checkpoint runs/a/checkpoints/best.pt \
+    --no_ptv3 --report_object_split --out_json runs/a/eval.json
+
+# --- Phase B chained from A ---
+uv run python -m training.train_jepa --phase b --slm \
+    --init_from runs/a/checkpoints/best.pt --out runs/b
+
+# --- Phase C curriculum, gate each stage ---
+uv run python -m training.train_jepa --phase c --stage 1 --slm \
+    --init_from runs/b/checkpoints/best.pt --out runs/c1
+
+# --- export ---
+uv run python -m scripts.export_replay_bundle \
+    --checkpoints runs/a/checkpoints/best.pt --no_train
+
+---
+
+
+```bash
+# prereq: v2 mesh caches
+uv run python processing/rebuild_mesh_cache.py --num-points 262144
+```
+
+```bash
+# smoke test with diversity (~15 min)
+mkdir -p logs
+uv run python -u -m scripts.export_replay_bundle \
+  --pipeline abc --c_stages 1 --dropout_modes with_dropout \
+  --max_steps 20 --epochs_a 1 --epochs_b 1 --epochs_c 1 \
+  --horizons 2,3,5 --yaw_prob 0.5 --feedback_noise 0.02 \
+  --train_stride_sec 1 --eval_stride_sec 4 \
+  --num_eval_items 2 --gen_items 2 --val_max_windows 32 \
+  --bf16 --gate_policy continue --fresh --num_workers 4 \
+  --out_dir replay_bundles/smoke_div 2>&1 | tee logs/smoke_div.log
+```
+
+```bash
+# phase A full (diversity on)
+uv run python -u -m scripts.export_replay_bundle \
+  --pipeline a --epochs_a 16 \
+  --horizons 2,3,5,8 --yaw_prob 0.5 --feedback_noise 0.02 \
+  --train_stride_sec 1 --bf16 --num_workers 4 --report_object_split \
+  --out_dir replay_bundles/phase_a_div 2>&1 | tee logs/phase_a_div.log
+```
+
+```bash
+# full curriculum, foreground
+uv run python -u -m scripts.export_replay_bundle \
+  --pipeline abc --c_stages 1 2 3 4 5 6 \
+  --dropout_modes with_dropout --epochs_a 16 --epochs_b 10 \
+  --horizons 2,3,5,8,10,15,30 --yaw_prob 0.5 --feedback_noise 0.02 \
+  --train_stride_sec 1 --bf16 --dedupe_mesh --num_workers 4 \
+  --export_phases all --report_object_split --resume_pipeline \
+  --out_dir replay_bundles/full_div 2>&1 | tee logs/full_div.log
+```
+
+```bash
+# full curriculum, background with full logging
+mkdir -p logs
+RUN=full_div_$(date +%Y%m%d_%H%M%S)
+nohup env PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false \
+  uv run python -u -m scripts.export_replay_bundle \
+    --pipeline abc --c_stages 1 2 3 4 5 6 \
+    --dropout_modes with_dropout --epochs_a 16 --epochs_b 10 \
+    --horizons 2,3,5,8 --context_range 1.0,3.0 --val_context_sec 2.0 --yaw_prob 0.5 --feedback_noise 0.02 \
+    --train_stride_sec 1 --bf16 --dedupe_mesh --num_workers 4 \
+    --export_phases all --report_object_split --resume_pipeline \
+    --gate_policy continue \
+    --out_dir replay_bundles/$RUN > logs/$RUN.log 2>&1 &
+echo $! > logs/$RUN.pid
+echo "run=$RUN log=logs/$RUN.log"
+```
+
+mkdir -p logs
+RUN=full_div_20261209_140054
+nohup env PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false \
+  uv run python -u -m scripts.export_replay_bundle \
+    --pipeline abc --c_stages 1 2 3 4 5 6 \
+    --dropout_modes with_dropout --epochs_a 16 --epochs_b 10 \
+    --horizons 2,3,5,8 --context_range 1.0,3.0 --val_context_sec 2.0 --yaw_prob 0.5 --feedback_noise 0.02 \
+    --train_stride_sec 1 --bf16 --dedupe_mesh --num_workers 4 \
+    --export_phases all --report_object_split --resume_pipeline \
+    --gate_policy continue \
+    --out_dir replay_bundles/$RUN > logs/$RUN.log 2>&1 &
+echo $! > logs/$RUN.pid
+echo "run=$RUN log=logs/$RUN.log"
+
+```bash
+# monitor
+tail -f logs/$RUN.log
+watch -n 60 'tail -n 3 logs/$RUN.log; for g in replay_bundles/$RUN/runs/*/gates.json; do echo "== $g"; cat $g; done'
+```
+
+```bash
+# standalone eval on test split (no diversity flags — eval is deterministic)
+uv run python -m training.eval_horizons \
+  --checkpoint replay_bundles/full_div/runs/phasec6__with_dropout/checkpoints/best.pt \
+  --split_by object --generation_items 8 --rollout_sec 30 \
+  --report_object_split --out_json eval_reports/phasec6.json
+```
+
+```bash
+# export only, no training
+uv run python -u -m scripts.export_replay_bundle --no_train \
+  --checkpoints replay_bundles/full_div/runs/phasea__with_dropout/checkpoints/best.pt \
+              replay_bundles/full_div/runs/phaseb__with_dropout/checkpoints/best.pt \
+              replay_bundles/full_div/runs/phasec6__with_dropout/checkpoints/best.pt \
+  --export_phases all --dedupe_mesh \
+  --num_eval_items 8 --gen_items 8 --rollout_sec 30 --num_workers 4 \
+  --out_dir replay_bundles/export_only 2>&1 | tee logs/export_only.log
+```
+
+# 1. generate + verify (writes the bundle and per-object verification.json)
+uv run python scripts/generate_and_verify.py \
+  --checkpoint replay_bundles/full_div_20261209_140054/runs/phase_c6__with_dropout/checkpoints/best.pt \
+  --text_trigger onset --onset_threshold 0.30 \
+  --top_k_texts 0 --max_chars 96 --show_raw \
+  --out_dir replay_bundles/verify_top
+
+
+uv run python scripts/generate_and_verify.py \
+  --checkpoint replay_bundles/full_div_20261209_140054/runs/phase_c6__with_dropout/checkpoints/best.pt \
+  --steps 1800 --context_sec 2.0 \
+  --text_trigger onset --onset_threshold 0.30 --top_k_texts 10 \
+  --eval_horizon_sec 5.0 --eval_stride_sec 2.0 \
+  --eval_max_windows_per_session 16 --eval_batch 4 \
+  --eval_rollout_sec 30 --eval_rollout_sessions 2 \
+  --out_dir replay_bundles/verify_test
+
+# 1. bundle (your command, unchanged)
+uv run python scripts/generate_and_verify.py \
+  --checkpoint replay_bundles/full_div_20261209_140054/runs/phase_c6__with_dropout/checkpoints/best.pt \
+  --steps 1800 --context_sec 2.0 \
+  --text_trigger onset --onset_threshold 0.30 --top_k_texts 10 \
+  --eval_horizon_sec 5.0 --eval_stride_sec 2.0 \
+  --eval_max_windows_per_session 16 --eval_batch 4 \
+  --eval_rollout_sec 30 --eval_rollout_sessions 2 \
+  --out_dir replay_bundles/verify_test
+
+# 2. paper-ready diagrams (input | model | output | stage cards)
+uv run python scripts/render_diagram_assets.py \
+  --bundle replay_bundles/verify_test --out_dir diagram_assets
+
+# 3. site (copies diagrams + embeds stage/config data for results.html)
+uv run python scripts/build_results_site.py \
+  --bundle replay_bundles/verify_test --out_dir results_site \
+  --diagram_dir diagram_assets
+
+# 4. serve
+python3 -m http.server 8080

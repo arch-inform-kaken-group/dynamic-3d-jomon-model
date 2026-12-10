@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 from pathlib import Path
 from typing import Dict, Optional
@@ -91,7 +92,8 @@ def resolve_mesh_path(
 def build_and_save_mesh_cache(
     mesh: o3d.geometry.TriangleMesh,
     cache_path: Path,
-    num_sample_points: int = 32768,
+    num_sample_points: int = 262144,
+    source_mesh_path: Optional[str] = None,
 ) -> None:
     verts = np.asarray(mesh.vertices, dtype=np.float32)
     bbox_center = 0.5 * (verts.min(axis=0) + verts.max(axis=0))
@@ -101,19 +103,25 @@ def build_and_save_mesh_cache(
     pcd = mesh.sample_points_uniformly(number_of_points=num_sample_points)
     pts_mm = np.asarray(pcd.points, dtype=np.float32)
     pts_norm = (pts_mm - bbox_center) / vessel_radius_mm
-    normals = np.asarray(pcd.normals, dtype=np.float32) if pcd.has_normals() else np.zeros_like(pts_norm)
-    colors = np.asarray(pcd.colors, dtype=np.float32) if pcd.has_colors() else np.full_like(pts_norm, 0.5)
+    normals = (np.asarray(pcd.normals, dtype=np.float32)
+               if pcd.has_normals() else np.zeros_like(pts_norm))
+    colors = (np.asarray(pcd.colors, dtype=np.float32)
+              if pcd.has_colors() else np.full_like(pts_norm, 0.5))
 
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        cache_path,
-        points_mm=pts_mm,
-        points_norm=pts_norm,
-        normals=normals,
-        colors=colors,
-        bbox_center=bbox_center.astype(np.float32),
-        vessel_radius_mm=np.float32(vessel_radius_mm),
-    )
+    arrays = {
+        "points_mm": pts_mm,
+        "points_norm": pts_norm,
+        "normals": normals,
+        "colors": colors,
+        "bbox_center": bbox_center.astype(np.float32),
+        "vessel_radius_mm": np.float32(vessel_radius_mm),
+        "mesh_cache_num_points": np.int64(num_sample_points),
+        "cache_version": np.int32(2),
+    }
+    if source_mesh_path is not None:
+        arrays["source_mesh_path"] = np.array(str(source_mesh_path))
+    np.savez_compressed(cache_path, **arrays)
 
 
 def project_trajectory_onto_mesh(
@@ -129,74 +137,84 @@ def project_trajectory_onto_mesh(
 
     raw_xyz = df[["x", "y", "z"]].to_numpy(dtype=np.float64)
     eye_orig = df[["localEyeOriginX", "localEyeOriginY", "localEyeOriginZ"]].to_numpy(dtype=np.float64)
+    head_pos = df[["localHeadX", "localHeadY", "localHeadZ"]].to_numpy(dtype=np.float64)
     eye_dir = df[["localEyeDirX", "localEyeDirY", "localEyeDirZ"]].to_numpy(dtype=np.float64)
+    eye_dir_norm = eye_dir / (np.linalg.norm(eye_dir, axis=1, keepdims=True) + 1e-8)
 
-    # Detect when trajectory coordinates live in a shifted frame outside the expanded mesh AABB
+    # Detect frame shift from raw gaze hit points.
     valid_mask = np.isfinite(raw_xyz).all(axis=1)
     frame_shift = np.zeros(3, dtype=np.float64)
     if valid_mask.any():
         pad = 0.5 * mesh_ext
         outside_ratio = np.mean(
             np.all(
-                (raw_xyz[valid_mask] < (mesh_min - pad)) | (raw_xyz[valid_mask] > (mesh_max + pad)),
+                (raw_xyz[valid_mask] < (mesh_min - pad)) |
+                (raw_xyz[valid_mask] > (mesh_max + pad)),
                 axis=1,
             )
         )
         if outside_ratio > 0.5:
-            traj_center = 0.5 * (raw_xyz[valid_mask].min(axis=0) + raw_xyz[valid_mask].max(axis=0))
+            traj_center = 0.5 * (raw_xyz[valid_mask].min(axis=0) +
+                                 raw_xyz[valid_mask].max(axis=0))
             frame_shift = mesh_center - traj_center
 
-    aligned_raw = (raw_xyz + frame_shift).astype(np.float32)
-    aligned_eye_orig = (eye_orig + frame_shift).astype(np.float32)
-    eye_dir_f32 = eye_dir.astype(np.float32)
-    eye_dir_norm = eye_dir_f32 / (np.linalg.norm(eye_dir_f32, axis=1, keepdims=True) + 1e-8)
+    # Idempotent re-run: localEyeOrigin/localHead may already contain a previous shift.
+    prev_shift = np.zeros(3, dtype=np.float64)
+    if {"frame_shift_x", "frame_shift_y", "frame_shift_z"}.issubset(df.columns):
+        prev_shift = df[["frame_shift_x", "frame_shift_y", "frame_shift_z"]].iloc[0].to_numpy(dtype=np.float64)
+    delta = frame_shift - prev_shift
+
+    aligned_raw = raw_xyz + frame_shift          # raw x/y/z are never overwritten
+    aligned_eye_orig = eye_orig + delta
+    aligned_head_pos = head_pos + delta
 
     scene = o3d.t.geometry.RaycastingScene()
     scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
-
     rays = np.hstack([aligned_eye_orig, eye_dir_norm]).astype(np.float32)
     ray_ans = scene.cast_rays(o3d.core.Tensor(rays, dtype=o3d.core.Dtype.Float32))
     t_hit = ray_ans["t_hit"].numpy()
     ray_tri_ids = ray_ans["primitive_ids"].numpy()
-
-    valid_ray = np.isfinite(t_hit) & (t_hit > 0.0) & (ray_tri_ids != o3d.t.geometry.RaycastingScene.INVALID_ID)
+    valid_ray = (np.isfinite(t_hit) & (t_hit > 0.0) &
+                 (ray_tri_ids != o3d.t.geometry.RaycastingScene.INVALID_ID))
     ray_hit_pts = aligned_eye_orig + np.where(valid_ray[:, None], t_hit[:, None], 0.0) * eye_dir_norm
     ray_residual = np.linalg.norm(ray_hit_pts - aligned_raw, axis=1)
     use_ray = valid_ray & (ray_residual <= ray_miss_threshold_mm)
 
-    closest_ans = scene.compute_closest_points(o3d.core.Tensor(aligned_raw, dtype=o3d.core.Dtype.Float32))
+    closest_ans = scene.compute_closest_points(
+        o3d.core.Tensor(aligned_raw, dtype=o3d.core.Dtype.Float32))
     closest_pts = closest_ans["points"].numpy()
     closest_tri_ids = closest_ans["primitive_ids"].numpy()
 
     proj_xyz = np.where(use_ray[:, None], ray_hit_pts, closest_pts)
     tri_ids = np.where(use_ray, ray_tri_ids, closest_tri_ids)
 
+    # On ray-miss fallback, make eye direction point at the closest surface point.
+    fallback_dir = closest_pts - aligned_eye_orig
+    fallback_dir /= (np.linalg.norm(fallback_dir, axis=1, keepdims=True) + 1e-8)
+    eye_dir_used = np.where(use_ray[:, None], eye_dir_norm, fallback_dir)
+
     mesh_tris = np.asarray(mesh.triangles, dtype=np.int64)
     mesh_vnorms = np.asarray(mesh.vertex_normals, dtype=np.float64)
-
     hit_tri_verts = mesh_verts[mesh_tris[tri_ids]]
     a, b, c = hit_tri_verts[:, 0], hit_tri_verts[:, 1], hit_tri_verts[:, 2]
     v0, v1 = b - a, c - a
     v2 = proj_xyz.astype(np.float64) - a
-
     d00 = np.einsum("ij,ij->i", v0, v0)
     d01 = np.einsum("ij,ij->i", v0, v1)
     d11 = np.einsum("ij,ij->i", v1, v1)
     d20 = np.einsum("ij,ij->i", v2, v0)
     d21 = np.einsum("ij,ij->i", v2, v1)
-
     denom = d00 * d11 - d01 * d01
     denom[np.abs(denom) < 1e-9] = 1e-9
     v = (d11 * d20 - d01 * d21) / denom
     w = (d00 * d21 - d01 * d20) / denom
     u = 1.0 - v - w
     bary = np.vstack([u, v, w]).T
-
     tri_vnorms = mesh_vnorms[mesh_tris[tri_ids]]
     surf_normals = np.einsum("ij,ijk->ik", bary, tri_vnorms)
     surf_normals /= (np.linalg.norm(surf_normals, axis=1, keepdims=True) + 1e-8)
 
-    cos_incidence = np.sum(-eye_dir_norm.astype(np.float64) * surf_normals, axis=1)
+    cos_incidence = np.sum(-eye_dir_used.astype(np.float64) * surf_normals, axis=1)
     incidence_deg = np.degrees(np.arccos(np.clip(cos_incidence, -1.0, 1.0)))
 
     out = df.copy()
@@ -209,6 +227,21 @@ def project_trajectory_onto_mesh(
     out["surf_ny"] = surf_normals[:, 1]
     out["surf_nz"] = surf_normals[:, 2]
     out["incidence_deg"] = incidence_deg
+
+    # Write aligned origins back: dataset v2 reads these columns.
+    out["localEyeOriginX"] = aligned_eye_orig[:, 0]
+    out["localEyeOriginY"] = aligned_eye_orig[:, 1]
+    out["localEyeOriginZ"] = aligned_eye_orig[:, 2]
+    out["localHeadX"] = aligned_head_pos[:, 0]
+    out["localHeadY"] = aligned_head_pos[:, 1]
+    out["localHeadZ"] = aligned_head_pos[:, 2]
+    out["localEyeDirX"] = eye_dir_used[:, 0]
+    out["localEyeDirY"] = eye_dir_used[:, 1]
+    out["localEyeDirZ"] = eye_dir_used[:, 2]
+
+    out["frame_shift_x"] = frame_shift[0]
+    out["frame_shift_y"] = frame_shift[1]
+    out["frame_shift_z"] = frame_shift[2]
     return out
 
 
@@ -218,6 +251,8 @@ def main():
     parser = argparse.ArgumentParser(description="Project gaze trajectories onto 3D meshes & build surface caches.")
     parser.add_argument("--version", type=str, default=cfg.dataset_version, choices=["raw", "v1", "v2"])
     parser.add_argument("--mesh_dir", type=Path, default=cfg.raw_mesh_dir)
+    parser.add_argument("--num-points", type=int, default=262144)
+    parser.add_argument("--force-cache", action="store_true")
     args = parser.parse_args()
 
     cfg.dataset_version = args.version
@@ -243,8 +278,19 @@ def main():
             mesh_o3d = load_triangle_mesh_o3d(m_path)
             mesh_cache[v_base] = mesh_o3d
             npz_out = cfg.mesh_feature_dir / f"{v_base}.npz"
-            if not npz_out.exists():
-                build_and_save_mesh_cache(mesh_o3d, npz_out, num_sample_points=cfg.mesh_cache_num_points)
+            if args.force_cache or not npz_out.exists():
+                build_and_save_mesh_cache(
+                    mesh_o3d,
+                    npz_out,
+                    num_sample_points=args.num_points,
+                    source_mesh_path=str(m_path),
+                )
+
+            # Provenance index for audits / standalone rebuilds.
+            idx_path = cfg.mesh_feature_dir / "mesh_source_index.json"
+            idx = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else {}
+            idx[v_base] = str(m_path)
+            idx_path.write_text(json.dumps(idx, indent=2, ensure_ascii=False), encoding="utf-8")
 
         if mesh_cache[v_base] is None:
             continue

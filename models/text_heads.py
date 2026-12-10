@@ -1,8 +1,10 @@
 """Frozen Qwen decoder conditioned on JEPA latents. No LoRA, no byte fallback.
 Prefix order and RMS calibration IDENTICAL in training and generation.
-forward_loss NEVER truncates the prompt and guarantees >=1 supervised token per row,
-so the cross-entropy can never become 0/0 = NaN."""
+forward_loss NEVER truncates the prompt and guarantees >=1 supervised token per row.
+v2 adds: first-sentence sanitiser, content-word lexicon metric, streaming continuation.
+"""
 from typing import List, Optional, Tuple
+import re
 
 import torch
 import torch.nn as nn
@@ -12,10 +14,59 @@ from models.encoders import check_finite, check_tensor
 
 MAX_GEN_TOKENS = 24
 MIN_GEN_TOKENS = 4
+MAX_CHARS = 48
 
-# ChatML special tokens as constants (kept out of f-strings so they survive any tooling).
 _IM_START = "<" + "|im_start|" + ">"
 _IM_END = "<" + "|im_end|" + ">"
+
+CONTENT_LEXICON: Tuple[str, ...] = (
+    # colour
+    "色", "赤", "紅", "朱", "茶", "褐", "黒", "白", "灰", "黄", "橙", "緑", "青", "紫",
+    "ベージュ", "クリーム", "肌色", "焦げ", "くすん", "濃い", "淡い", "明るい", "暗い",
+    # pattern
+    "模様", "文様", "縄文", "渦巻", "波", "線", "筋", "刻み", "押捺", "刺突", "貝殻",
+    "櫛目", "点", "渦", "幾何", "無文", "装飾",
+    # shape
+    "形", "丸", "円", "楕円", "四角", "角", "尖", "膨ら", "くびれ", "反り", "傾",
+    "厚", "薄", "深", "浅", "広", "狭", "細", "太", "大き", "小さ", "高", "低",
+    "平ら", "いびつ", "対称", "口縁", "胴", "底", "縁", "脚",
+    # texture / damage
+    "質感", "ざら", "さら", "滑らか", "粗", "粒", "砂", "ひび", "割れ", "欠け", "傷",
+    "擦れ", "剥がれ", "艶", "光沢", "マット", "焼", "穴", "窪み", "凹凸", "でこぼこ",
+)
+_BANNED = ("土器", "土偶", "観察")
+_ASCII = re.compile(r"[A-Za-z0-9_]+")
+_BRACKETS = re.compile(r"[「」『』（）\[\]【】《》〈〉'\"`]+")
+
+
+def has_content_word(s: str) -> bool:
+    return any(w in s for w in CONTENT_LEXICON)
+
+
+def content_word_rate(texts: List[str]) -> float:
+    if not texts:
+        return 0.0
+    return float(sum(has_content_word(t) for t in texts)) / float(len(texts))
+
+
+def banned_word_rate(texts: List[str]) -> float:
+    if not texts:
+        return 0.0
+    return float(sum(any(w in t for w in _BANNED) for t in texts)) / float(len(texts))
+
+
+def sanitize_completion(s: str, max_chars: int = MAX_CHARS) -> str:
+    """First line, no brackets/ASCII, first sentence only, hard char cap."""
+    s = (s or "").strip().splitlines()[0] if (s or "").strip() else ""
+    s = _BRACKETS.sub("", s)
+    s = _ASCII.sub("", s)
+    s = s.strip(" 、・/｜|*#-")
+    i = s.find("。")
+    if i >= 0:
+        s = s[:i + 1]
+    elif s:
+        s = s[:max_chars].rstrip("、 ") + "。"
+    return s.strip()
 
 
 class PerceiverResampler(nn.Module):
@@ -32,9 +83,8 @@ class PerceiverResampler(nn.Module):
         self.attn = nn.MultiheadAttention(out_dim, num_heads, dropout=dropout, batch_first=True)
         self.norm_q = nn.LayerNorm(out_dim)
         self.norm_kv = nn.LayerNorm(out_dim)
-        self.ffn = nn.Sequential(
-            nn.Linear(out_dim, out_dim * 2), nn.GELU(), nn.Dropout(dropout),
-            nn.Linear(out_dim * 2, out_dim))
+        self.ffn = nn.Sequential(nn.Linear(out_dim, out_dim * 2), nn.GELU(),
+                                 nn.Dropout(dropout), nn.Linear(out_dim * 2, out_dim))
         self.norm_ffn = nn.LayerNorm(out_dim)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -55,13 +105,15 @@ class PretrainedSLMTextHead(nn.Module):
     def __init__(self, latent_dim: int = 64, model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
                  num_latents: int = 16, num_heads: int = 4, max_text_len: int = 256,
                  dropout: float = 0.1, use_lora: bool = False, lora_r: int = 16,
-                 lora_alpha: int = 32, default_prompt: Optional[str] = None) -> None:
+                 lora_alpha: int = 32, default_prompt: Optional[str] = None,
+                 prefix_diversity_weight: float = 0.5) -> None:
         super().__init__()
         if use_lora:
             raise ValueError("LoRA has been removed; retrain with slm_use_lora=False.")
-        from transformers import AutoModelForCausalLM, AutoTokenizer  # errors propagate
+        from transformers import AutoModelForCausalLM, AutoTokenizer
         self.model_name = model_name
         self.max_text_len = max_text_len
+        self.prefix_diversity_weight = float(prefix_diversity_weight)
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
@@ -75,6 +127,7 @@ class PretrainedSLMTextHead(nn.Module):
             w = self.lm.get_input_embeddings().weight.detach().float()
             self.emb_rms = float(w.pow(2).mean().sqrt().clamp(min=1e-6))
         self._scale_warned = False
+        self._empty_warned = False
         self.instruction = default_prompt or (
             "あなたは博物館で土器や土偶を眺めている見学者です。"
             "今目の前の実物を見て気付いたことを、日本語の話し言葉で一文だけ言ってください。"
@@ -113,7 +166,6 @@ class PretrainedSLMTextHead(nn.Module):
         return self.lm.get_input_embeddings()(enc["input_ids"]).to(dtype=dt), enc["attention_mask"]
 
     def _calibrate_prefix(self, prefix: torch.Tensor) -> torch.Tensor:
-        """Per-token RMS match. Used in TRAIN and INFER so the functions are identical."""
         p = prefix.to(torch.float32)
         rms = p.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp(min=1e-8)
         return p * (self.emb_rms / rms)
@@ -142,17 +194,16 @@ class PretrainedSLMTextHead(nn.Module):
         p_act = prefix[idx]
         t_act = [str(texts[i]).strip() for i in idx.tolist()]
 
-        # Tokenize the prompt ONCE and NEVER truncate it.
         prompt_ids = self.tokenizer(self._chat_prompt(), add_special_tokens=False)["input_ids"]
-        pl = len(prompt_ids)
+        pl = len(prompt_ids)                                   # NEVER truncated
         eos = self.tokenizer.eos_token or ""
-        budget = max(8, int(self.max_text_len) - pl)   # tokens reserved for supervised text
+        budget = max(8, int(self.max_text_len) - pl)
 
         rows_ids, rows_labels, keep = [], [], []
         for j, t in enumerate(t_act):
             t_ids = self.tokenizer(t + eos + _IM_END,
                                    add_special_tokens=False)["input_ids"][:budget]
-            if not t_ids:                              # guarantee >=1 supervised token
+            if not t_ids:
                 t_ids = self.tokenizer(eos or "。", add_special_tokens=False)["input_ids"][:1]
             if not t_ids:
                 continue
@@ -179,20 +230,17 @@ class PretrainedSLMTextHead(nn.Module):
 
         # layout: [PREFIX][PROMPT][TEXT]  (matches generate_from_prefix)
         inputs_embeds = torch.cat([p_cast, tok], dim=1)
-        mask = torch.cat([
-            torch.ones((p_cast.size(0), p_cast.size(1)), device=tok.device, dtype=attn.dtype),
-            attn], dim=1)
-        full_labels = torch.cat([
-            torch.full((p_cast.size(0), p_cast.size(1)), -100,
-                       device=tok.device, dtype=labels.dtype),
-            labels], dim=1)
-
+        mask = torch.cat([torch.ones((p_cast.size(0), p_cast.size(1)),
+                                     device=tok.device, dtype=attn.dtype), attn], dim=1)
+        full_labels = torch.cat([torch.full((p_cast.size(0), p_cast.size(1)), -100,
+                                            device=tok.device, dtype=labels.dtype), labels], dim=1)
         loss = self.lm(inputs_embeds=inputs_embeds, attention_mask=mask,
                        labels=full_labels).loss.to(torch.float32)
         if not torch.isfinite(loss):
             raise FloatingPointError("Non-finite SLM text loss")
-        if p_cast.size(0) > 1:
-            loss = loss + 0.5 * F.relu(0.25 - p_cast.to(torch.float32).std(dim=0).mean())
+        if p_cast.size(0) > 1 and self.prefix_diversity_weight > 0:
+            loss = loss + self.prefix_diversity_weight * F.relu(
+                0.25 - p_cast.to(torch.float32).std(dim=0).mean())
         return loss.to(dev)
 
     # ------------------------------------------------------------- generation
@@ -201,7 +249,11 @@ class PretrainedSLMTextHead(nn.Module):
                              max_new_tokens: int = MAX_GEN_TOKENS,
                              min_new_tokens: int = MIN_GEN_TOKENS,
                              repetition_penalty: float = 1.15,
-                             temperature: float = 0.7, top_p: float = 0.9) -> List[str]:
+                             temperature: float = 0.7, top_p: float = 0.9,
+                             continuation: Optional[str] = None,
+                             stop_at_period: bool = True,
+                             strict: bool = True) -> List[str]:
+        """continuation != None -> re-prefill [PREFIX][PROMPT][SO FAR] and continue."""
         check_tensor("prefix_embeds", prefix_embeds, 3, self.lm_hidden)
         dev, dt = self.lm_device(), self.lm_dtype()
         bsz = prefix_embeds.size(0)
@@ -215,10 +267,20 @@ class PretrainedSLMTextHead(nn.Module):
                   f"(calibrated; text branch not yet converged)", flush=True)
             self._scale_warned = True
 
-        # layout MUST match forward_loss: [PREFIX][PROMPT]
-        inputs_embeds = torch.cat([p, head], dim=1)
-        mask = torch.cat([
-            torch.ones((bsz, p.size(1)), device=dev, dtype=head_mask.dtype), head_mask], dim=1)
+        tail = ""
+        if continuation:
+            tail = str(continuation)
+            if stop_at_period and "。" in tail:
+                return [sanitize_completion(tail)] * bsz
+            ids = self.tokenizer([tail] * bsz, add_special_tokens=False,
+                                 return_tensors="pt")["input_ids"].to(dev)
+            temb = self.lm.get_input_embeddings()(ids).to(dtype=dt)
+            head = torch.cat([head, temb], dim=1)
+            head_mask = torch.cat([head_mask, torch.ones_like(ids)], dim=1)
+
+        inputs_embeds = torch.cat([p, head], dim=1)      # MUST match forward_loss
+        mask = torch.cat([torch.ones((bsz, p.size(1)), device=dev, dtype=head_mask.dtype),
+                          head_mask], dim=1)
         eff_max = max(1, int(max_new_tokens))
         eff_min = min(max(1, int(min_new_tokens)), eff_max)
 
@@ -235,12 +297,20 @@ class PretrainedSLMTextHead(nn.Module):
             )
             return [c.strip() for c in self.tokenizer.batch_decode(gen, skip_special_tokens=True)]
 
-        outs = _run(True, repetition_penalty)
+        outs = [tail + o for o in _run(True, repetition_penalty)]
         if any((not o) or (not self._has_japanese(o)) for o in outs):
-            outs = _run(False, 1.0)   # same model, same prefix — deterministic retry
+            outs = [tail + o for o in _run(False, 1.0)]
+        if stop_at_period:
+            outs = [sanitize_completion(o) for o in outs]
         bad = [o for o in outs if not o or not self._has_japanese(o)]
         if bad:
-            raise RuntimeError(f"SLM completion empty/non-Japanese after retry: {bad[0][:80]!r}")
+            if strict:
+                raise RuntimeError(f"SLM completion empty/non-Japanese after retry: {bad[0][:80]!r}")
+            if not self._empty_warned:
+                print("[TextHead] empty/non-Japanese completion tolerated (strict=False); "
+                      "text branch not yet converged", flush=True)
+                self._empty_warned = True
+            outs = ["" if (not o or not self._has_japanese(o)) else o for o in outs]
         return outs
 
     @torch.no_grad()
